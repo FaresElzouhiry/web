@@ -133,7 +133,7 @@
   const navTargets = navLinks.map((a) => Number(a.dataset.target));
   const setNav = (slide) => {
     let on = -1;
-    navTargets.forEach((t, i) => { if (slide >= t) on = i; });
+    let bt = 0; navTargets.forEach((t, i) => { if (slide >= t && t >= bt) { bt = t; on = i; } });
     navLinks.forEach((a, i) => a.toggleAttribute('data-on', i === on));
   };
 
@@ -175,6 +175,65 @@
     requestAnimationFrame(loop);
   };
   loop();
+
+  // Language toggle (AR/EN): header, cover, About, Contact, footer
+  const EN = {n_home:'Home',n_about:'About Us',n_exp:'Experiences',n_zones:'Event Zones',n_part:'Partners & Sponsors',n_contact:'Contact',n_spon:'Become a Sponsor',n_cta:'Contact Us',
+    h_lead:'An exceptional winter experience that brings live BBQ, sport, entertainment and community together in one destination, where passion meets movement and moments become lasting memories.',
+    b1:'Explore the Experience',b2:'Become a Sponsor',b3:'Partner With Us',b4:'Download Event Profile',
+    s1:'Event days',s2:'m² proposed site',s3:'Main zones & experiences',s4:'Targeted daily visits',s5:'Targeted total visits',
+    h_note:'Riyadh · 27–31 January or 17–21 March 2027. Figures are planning targets, not actual or guaranteed results. Images are conceptual and do not show a past event.',
+    a_h:'Every great experience starts with a spark',a_p:'It began with a simple question: what if we brought the thrill of sport, the joy of BBQ and the spirit of gatherings into one place? Here visitors don’t just watch. They join the challenges, discover new flavours and make their own moments.',
+    s1t:'The Spark',s1p:'How the idea began: live fire and Riyadh’s winter atmosphere.',s2t:'The Energy',s2p:'Sport, challenges, food and entertainment meet in a single experience.',s3t:'The Connection',s3p:'Families, friends, athletes and brands come together.',
+    v_t:'Our Vision',v_p:'To become the leading Saudi destination combining sport, BBQ and entertainment, and an annual platform that grows from Riyadh to the Kingdom and the world.',
+    m_t:'Our Mission',m_p:'To deliver a complete entertainment and sports experience with live BBQ, challenges and family activities, opening real partnership opportunities for brands.',
+    c_h:'Contact the partnerships team',f_name:'Full Name',f_co:'Company Name',f_job:'Job Title',f_mail:'Email Address',f_tel:'Phone Number',f_type:'Inquiry Type',f_msg:'Message',f_send:'Send message',
+    t_sponsorship:'Sponsorship',t_strategic:'Strategic Partnership',t_exhibitor:'Exhibitor Participation',t_sports:'Sports Participation',t_media:'Media & Press',t_general:'General Inquiry',
+    p1:'Request Sponsorship Proposal',p2:'Become an Exhibitor',c_note:'Sponsorship details are shared by partnership type after contacting the team.',ft_d:'BBQ, sport and community · Riyadh 2027',ft_p:'Privacy Policy'};
+  const MSG = { ar: { wait: 'جارٍ الإرسال…', ok: 'وصلت رسالتك. سيتواصل معك فريق الشراكات قريباً.', err: 'تعذّر الإرسال. حاول مرة أخرى أو راسلنا على Ksa@alliance.sa' },
+                en: { wait: 'Sending…', ok: 'Message received. The partnerships team will contact you soon.', err: 'Could not send. Please try again or email Ksa@alliance.sa' } };
+  let lang = 'ar';
+  const langBtn = document.querySelector('[data-lang]');
+  const setLang = (l) => {
+    lang = l;
+    document.querySelectorAll('[data-i]').forEach((el) => {
+      if (el.dataset.ar === undefined) el.dataset.ar = el.textContent;
+      el.textContent = l === 'en' ? (EN[el.dataset.i] || el.dataset.ar) : el.dataset.ar;
+    });
+    document.querySelectorAll('[data-xdir]').forEach((el) => el.setAttribute('dir', l === 'en' ? 'ltr' : 'rtl'));
+    de.lang = l;
+    if (langBtn) langBtn.textContent = l === 'en' ? 'عربي' : 'EN';
+    try { localStorage.setItem('bbq-lang', l); } catch (e) {}
+  };
+  langBtn && langBtn.addEventListener('click', () => setLang(lang === 'en' ? 'ar' : 'en'));
+  try { if (localStorage.getItem('bbq-lang') === 'en') setLang('en'); } catch (e) {}
+
+  // Contact form → real service. Paste your endpoint (Formspree, Google Apps Script, or your own API).
+  const FORM_ENDPOINT = '';
+  const form = document.querySelector('.x-form');
+  if (form) {
+    const st = form.querySelector('[data-status]');
+    const say = (k, ok) => { st.textContent = MSG[lang][k]; st.toggleAttribute('data-ok', !!ok); };
+    document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+      form.elements.type.value = b.dataset.pick; form.elements.name.focus();
+    }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = Object.fromEntries(new FormData(form));
+      if (data._gotcha) return;
+      if (!FORM_ENDPOINT) {
+        const body = Object.entries(data).filter(([k]) => k !== '_gotcha').map(([k, v]) => k + ': ' + v).join('\n');
+        location.href = 'mailto:Ksa@alliance.sa?subject=' + encodeURIComponent('SPORT BARBECUE — ' + data.type) + '&body=' + encodeURIComponent(body);
+        return;
+      }
+      say('wait');
+      try {
+        const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
+        if (!r.ok) throw new Error(r.status);
+        form.reset(); say('ok', true);
+      } catch (err) { say('err'); }
+    });
+  }
 
   // PWA: register the service worker; when a new version takes over, reload once
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
