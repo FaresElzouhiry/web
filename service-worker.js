@@ -1,9 +1,9 @@
-/* BBQ — Riyadh 2027 · Service Worker
-   ┌─────────────────────────────────────────────────────────────┐
+/* SPORT BARBECUE — Riyadh 2027 · Service Worker
+   ┌──────────────────────────────────────────────────────────────┐
    │  كل ما ترفع تعديل: غيّر رقم CACHE_VERSION هنا بس، وارفع الملفات.  │
-   │  الزوار هيتحدث عندهم الموقع أوتوماتيك أول ما يفتحوه.            │
-   └─────────────────────────────────────────────────────────────┘ */
-const CACHE_VERSION = 'v2';
+   │  الزوار هيتحدث عندهم الموقع أوتوماتيك أول ما يفتحوه.             │
+   └──────────────────────────────────────────────────────────────┘ */
+const CACHE_VERSION = 'v3';
 
 const CACHE = `bbq-${CACHE_VERSION}`;
 const CORE = [
@@ -19,7 +19,6 @@ const CORE = [
   './assets/arch.png'
 ];
 
-// Install the new version and take over immediately
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
@@ -28,7 +27,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Delete every older version's cache
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -41,23 +39,23 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // Google Fonts etc. → network
+  if (url.origin !== self.location.origin) return; // Google Fonts, form endpoint → network
 
-  // Pages: network first (always fresh), cached copy when offline
+  // Pages: network first (always fresh), cached copy of the same page when offline
   if (req.mode === 'navigate') {
+    const key = url.origin + url.pathname;
     event.respondWith(
       fetch(req, { cache: 'no-store' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(key).then((hit) => hit || caches.match('./index.html')))
     );
     return;
   }
 
-  // CSS / JS / images: served from this version's cache, downloaded once per version
+  // CSS / JS / images / PDF: served from this version's cache, downloaded once per version
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(req, { ignoreSearch: true });

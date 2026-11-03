@@ -1,19 +1,27 @@
-/* BBQ — Riyadh 2027 */
+/* SPORT BARBECUE — Riyadh 2027 */
 (() => {
   'use strict';
 
+  // رابط Google Apps Script Web App لنموذج التواصل (انظر google-apps-script.gs). اتركه فارغًا حتى النشر.
+  const FORM_ENDPOINT = '';
+
   const de = document.documentElement;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const sections = [...document.querySelectorAll('section[data-web]')];
-  const dots = [...document.querySelectorAll('[data-dot]')];
-  const navLinks = [...document.querySelectorAll('[data-nav]')];
-  const header = document.querySelector('.site-header-1');
-  const counter = document.querySelector('[data-counter]');
-  const prevBtn = document.querySelector('[data-prev]');
-  const nextBtn = document.querySelector('[data-next]');
-  const hint = document.querySelector('[data-hint]');
+  const sections = $$('section[data-web]');
+  const dots = $$('[data-dot]');
+  const navLinks = $$('[data-nav]');
+  const header = $('.site-header-1');
+  const counter = $('[data-counter]');
+  const prevBtn = $('[data-prev]');
+  const nextBtn = $('[data-next]');
+  const hint = $('[data-hint]');
+  const topBtn = $('.x-top');
+  const menu = $('#x-menu');
   const TILT = 0.5; // mouse-tilt strength (0 = off, 1 = full)
   const mobile = window.matchMedia('(max-width: 899px)');
+  let lang = de.lang === 'en' ? 'en' : 'ar';
 
   // Desktop: each slide is a 1920×1080 canvas fitted to the viewport.
   // Mobile: slides reflow on a 720px-wide canvas scaled to the screen width.
@@ -25,7 +33,7 @@
       de.style.setProperty('--s', s.toFixed(5));
       de.style.setProperty('--sw', '720px');
       de.style.setProperty('--sh', 'auto');
-      if (w !== lastW) de.style.setProperty('--mh', (h / s).toFixed(2) + 'px'); // ignore URL-bar resizes
+      if (w !== lastW) de.style.setProperty('--mh', (h / s).toFixed(2) + 'px');
     } else {
       const s = Math.min(w / 1920, h / 1080);
       de.style.setProperty('--s', s.toFixed(5));
@@ -37,7 +45,32 @@
   fit();
   window.addEventListener('resize', fit);
 
-  // Animated number counters
+  /* ---------- language (AR / EN) ---------- */
+  const swapAttr = (key, attr) => {
+    const arKey = 'ar' + key.slice(2);
+    $$(`[data-${key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}]`).forEach((el) => {
+      if (el.dataset[arKey] === undefined) el.dataset[arKey] = el.getAttribute(attr) || '';
+      el.setAttribute(attr, lang === 'en' ? el.dataset[key] : el.dataset[arKey]);
+    });
+  };
+  const applyLang = () => {
+    const dir = lang === 'en' ? 'ltr' : 'rtl';
+    de.lang = lang;
+    de.dir = dir;
+    sections.forEach((s) => s.setAttribute('dir', dir));
+    $$('[data-en]').forEach((el) => {
+      if (el.dataset.ar === undefined) el.dataset.ar = el.innerHTML;
+      el.innerHTML = lang === 'en' ? el.dataset.en : el.dataset.ar;
+    });
+    swapAttr('enTitle', 'title');
+    swapAttr('enAria', 'aria-label');
+    $$('[data-lang]').forEach((b) => { b.textContent = lang === 'en' ? 'ع' : 'EN'; });
+    if (expDlg && expDlg.open) openExp(expDlg.dataset.id);
+    if (form) $$('small', form).forEach((s) => { s.textContent = ''; });
+    de.classList.remove('i18n-pending');
+  };
+
+  /* ---------- count-up ---------- */
   const countUp = (section) => {
     if (reduce) return;
     section.querySelectorAll('[data-count]').forEach((el) => {
@@ -84,7 +117,7 @@
     sections.forEach((s) => io.observe(s));
   }
 
-  // Slide navigation
+  /* ---------- slide navigation ---------- */
   let idx = 0;
   let lockUntil = 0;
   const go = (i) => {
@@ -95,18 +128,199 @@
     hint && hint.setAttribute('data-gone', '');
   };
 
-  document.querySelectorAll('[data-target]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      go(Number(el.dataset.target) - 1);
-    });
+  /* ---------- dialogs & menu ---------- */
+  const expDlg = $('#x-exp');
+  const privDlg = $('#x-privacy');
+  const closeDialogs = () => $$('dialog[open]').forEach((d) => d.close());
+  [expDlg, privDlg].forEach((d) => d && d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+  function openExp(id) {
+    const src = $(`[data-exp-detail="${id}"]`);
+    if (!src || !expDlg) return;
+    expDlg.dataset.id = id;
+    $('.x-dlg-g', expDlg).innerHTML = src.innerHTML;
+    if (!expDlg.open) expDlg.showModal();
+  }
+  const toggleMenu = (on) => {
+    if (!menu) return;
+    menu.toggleAttribute('data-open', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+  };
+
+  /* ---------- interactive slides ---------- */
+  const setOn = (list, i) => list.forEach((el, k) => el.toggleAttribute('data-on', k === i));
+
+  const storyEl = $('[data-story]');
+  let sIdx = 0, sUser = false;
+  const setStory = (i) => {
+    if (!storyEl) return;
+    const tabs = $$('[data-story-tab]', storyEl);
+    sIdx = (i + tabs.length) % tabs.length;
+    setOn(tabs, sIdx);
+    setOn($$('[data-story-panel]', storyEl), sIdx);
+    setOn($$('[data-story-img]', storyEl), sIdx);
+    const tag = $('[data-story-tag]', storyEl);
+    if (tag) tag.textContent = tabs[sIdx].dataset.step;
+  };
+
+  const jrEl = $('[data-jr]');
+  let jIdx = 0, jUser = false;
+  const setJr = (i) => {
+    if (!jrEl) return;
+    const nodes = $$('[data-jr-i]', jrEl);
+    jIdx = (i + nodes.length) % nodes.length;
+    nodes.forEach((b, k) => { b.toggleAttribute('data-on', k === jIdx); b.toggleAttribute('data-done', k < jIdx); });
+    setOn($$('[data-jr-img]', jrEl), jIdx);
+    setOn($$('[data-jr-text]', jrEl), jIdx);
+    jrEl.style.setProperty('--jp', (jIdx / (nodes.length - 1)).toFixed(3));
+  };
+
+  const isActive = (el) => !!el && el.closest('section').hasAttribute('data-active');
+  if (!reduce) {
+    setInterval(() => {
+      if (!sUser && isActive(storyEl)) setStory(sIdx + 1);
+      if (!jUser && isActive(jrEl)) setJr(jIdx + 1);
+    }, 6000);
+  }
+
+  const setZone = (id) => {
+    $$('[data-zp]').forEach((p) => p.toggleAttribute('data-on', p.dataset.zp === id));
+    $$('[data-zone]').forEach((b) => b.toggleAttribute('data-on', b.dataset.zone === id));
+  };
+  const setCat = (id) => {
+    $$('[data-cp]').forEach((p) => p.toggleAttribute('data-on', p.dataset.cp === id));
+    $$('[data-cat]').forEach((b) => b.toggleAttribute('data-on', b.dataset.cat === id));
+  };
+  const setWhy = (card) => $$('.x-why-c').forEach((c) => c.toggleAttribute('data-on', c === card));
+  document.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('.x-why-c');
+    if (c && !mobile.matches && !c.hasAttribute('data-on')) setWhy(c);
   });
-  prevBtn && prevBtn.addEventListener('click', () => go(idx - 1));
-  nextBtn && nextBtn.addEventListener('click', () => go(idx + 1));
+
+  /* ---------- contact form ---------- */
+  const form = $('#x-form');
+  const MSG = {
+    required: ['هذا الحقل مطلوب', 'This field is required'],
+    email: ['أدخل بريدًا إلكترونيًا صحيحًا', 'Enter a valid email address'],
+    phone: ['أدخل رقم تواصل صحيحًا', 'Enter a valid phone number'],
+    consent: ['يرجى الموافقة على سياسة الخصوصية', 'Please accept the privacy policy'],
+    sending: ['جارٍ الإرسال…', 'Sending…'],
+    ok: ['تم استلام طلبك بنجاح، وسيتواصل معك الفريق قريبًا.', 'Your request has been received. Our team will contact you soon.'],
+    err: ['تعذّر إرسال الطلب. حاول مرة أخرى أو راسلنا على Ksa@alliance.sa', 'We couldn’t send your request. Please try again or email Ksa@alliance.sa'],
+    off: ['النموذج قيد التفعيل. راسلنا على Ksa@alliance.sa أو اتصل على ‎+966 55 223 2844', 'The form is being activated. Please email Ksa@alliance.sa or call +966 55 223 2844']
+  };
+  const M = (k) => MSG[k][lang === 'en' ? 1 : 0];
+  const setType = (t) => { if (form && t) form.elements.inquiry_type.value = t; };
+  const setTopic = (topic) => {
+    if (!form || !topic) return;
+    const m = form.elements.message;
+    if (!m.value.trim()) m.value = (lang === 'en' ? 'Regarding: ' : 'بخصوص: ') + topic + '\n';
+  };
+  if (form) {
+    const F = (n) => form.elements[n];
+    const rules = {
+      full_name: (v) => v.trim().length >= 2,
+      email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()),
+      phone: (v) => /^\+?[\d\s()-]{8,20}$/.test(v.trim()),
+      inquiry_type: (v) => !!v,
+      message: (v) => v.trim().length >= 5
+    };
+    const check = (n) => {
+      const el = F(n);
+      const field = el.closest('.x-field');
+      let msg = '';
+      if (!el.value.trim()) msg = M('required');
+      else if (!rules[n](el.value)) msg = n === 'email' ? M('email') : n === 'phone' ? M('phone') : M('required');
+      field.toggleAttribute('data-err', !!msg);
+      el.setAttribute('aria-invalid', String(!!msg));
+      $('small', field).textContent = msg;
+      return !msg;
+    };
+    Object.keys(rules).forEach((n) => {
+      F(n).addEventListener('blur', () => { if (F(n).value) check(n); });
+      F(n).addEventListener('input', () => { if (F(n).closest('.x-field').hasAttribute('data-err')) check(n); });
+    });
+    const status = $('.x-status', form);
+    const btn = $('[type=submit]', form);
+    const say = (kind, text) => {
+      status.toggleAttribute('data-ok', kind === 'ok');
+      status.toggleAttribute('data-bad', kind === 'bad');
+      status.textContent = text;
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ok = Object.keys(rules).map(check).every(Boolean);
+      const consent = F('consent');
+      $('.x-consent small', form).textContent = consent.checked ? '' : M('consent');
+      if (!ok || !consent.checked) {
+        const bad = $('.x-field[data-err] input, .x-field[data-err] select, .x-field[data-err] textarea', form) || consent;
+        bad.focus({ preventScroll: true });
+        return;
+      }
+      if (F('website').value) { form.reset(); say('ok', M('ok')); return; } // spam trap
+      if (!FORM_ENDPOINT) { say('bad', M('off')); return; }
+      const data = new FormData(form);
+      data.delete('website');
+      const opt = F('inquiry_type').selectedOptions[0];
+      data.set('inquiry_label', opt ? opt.textContent : '');
+      data.set('lang', lang);
+      data.set('page', location.href);
+      const label = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="x-spin"></span>${M('sending')}`;
+      say('', '');
+      try {
+        const res = await fetch(FORM_ENDPOINT, { method: 'POST', body: data });
+        const j = await res.json().catch(() => ({ result: res.ok ? 'success' : 'error' }));
+        if (j.result !== 'success') throw new Error(j.error || 'failed');
+        form.reset();
+        say('ok', M('ok'));
+      } catch (err) {
+        say('bad', M('err'));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = label;
+      }
+    });
+  }
+
+  /* ---------- clicks ---------- */
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-lang],[data-menu],[data-exp],[data-dlg-close],[data-privacy],[data-story-tab],[data-jr-i],[data-zone],[data-cat],.x-why-c,[data-prev],[data-next],[data-top],[data-target]');
+    if (!t) return;
+    if (t.matches('[data-lang]')) {
+      lang = lang === 'en' ? 'ar' : 'en';
+      try { localStorage.setItem('sb-lang', lang); } catch (_) { /* private mode */ }
+      applyLang();
+      toggleMenu(false);
+      return;
+    }
+    if (t.matches('[data-menu]')) { toggleMenu(!menu.hasAttribute('data-open')); return; }
+    if (t.matches('[data-exp]')) { openExp(t.dataset.exp); return; }
+    if (t.matches('[data-dlg-close]')) { closeDialogs(); return; }
+    if (t.matches('[data-privacy]')) { e.preventDefault(); closeDialogs(); privDlg && privDlg.showModal(); return; }
+    if (t.matches('[data-story-tab]')) { sUser = true; setStory(+t.dataset.storyTab); return; }
+    if (t.matches('[data-jr-i]')) { jUser = true; setJr(+t.dataset.jrI); return; }
+    if (t.matches('[data-zone]')) { setZone(t.dataset.zone); return; }
+    if (t.matches('[data-cat]')) { setCat(t.dataset.cat); return; }
+    if (t.matches('.x-why-c')) { setWhy(t); return; }
+    if (t.matches('[data-prev]')) { go(idx - 1); return; }
+    if (t.matches('[data-next]')) { go(idx + 1); return; }
+    if (t.matches('[data-top]')) { go(0); return; }
+    e.preventDefault();
+    closeDialogs();
+    toggleMenu(false);
+    if (t.dataset.type) setType(t.dataset.type);
+    if (t.dataset.topic) setTopic(t.dataset.topic);
+    if (t.dataset.zoneGo) setZone(t.dataset.zoneGo);
+    go(Number(t.dataset.target) - 1);
+  });
 
   // Keyboard: → ↓ PageDown Space = next · ← ↑ PageUp Shift+Space = previous · Home / End
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu && menu.hasAttribute('data-open')) { toggleMenu(false); return; }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('dialog[open]') || (menu && menu.hasAttribute('data-open'))) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, button, [contenteditable]') && e.key === ' ') return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
     let n = null;
     switch (e.key) {
@@ -133,7 +347,7 @@
   const navTargets = navLinks.map((a) => Number(a.dataset.target));
   const setNav = (slide) => {
     let on = -1;
-    let bt = 0; navTargets.forEach((t, i) => { if (slide >= t && t >= bt) { bt = t; on = i; } });
+    navTargets.forEach((t, i) => { if (slide >= t) on = i; });
     navLinks.forEach((a, i) => a.toggleAttribute('data-on', i === on));
   };
 
@@ -169,71 +383,15 @@
       if (prevBtn) prevBtn.disabled = best === 0;
       if (nextBtn) nextBtn.disabled = best === sections.length - 1;
       header && header.toggleAttribute('data-solid', best > 0);
+      topBtn && topBtn.toggleAttribute('data-show', best > 0);
       if (best > 0 && hint) hint.setAttribute('data-gone', '');
       setNav(best + 1);
     }
     requestAnimationFrame(loop);
   };
+
+  if (lang === 'en') applyLang(); else de.classList.remove('i18n-pending');
   loop();
-
-  // Language toggle (AR/EN): header, cover, About, Contact, footer
-  const EN = {n_home:'Home',n_about:'About Us',n_exp:'Experiences',n_zones:'Event Zones',n_part:'Partners & Sponsors',n_contact:'Contact',n_spon:'Become a Sponsor',n_cta:'Contact Us',
-    h_lead:'An exceptional winter experience that brings live BBQ, sport, entertainment and community together in one destination, where passion meets movement and moments become lasting memories.',
-    b1:'Explore the Experience',b2:'Become a Sponsor',b3:'Partner With Us',b4:'Download Event Profile',
-    s1:'Event days',s2:'m² proposed site',s3:'Main zones & experiences',s4:'Targeted daily visits',s5:'Targeted total visits',
-    h_note:'Riyadh · 27–31 January or 17–21 March 2027. Figures are planning targets, not actual or guaranteed results. Images are conceptual and do not show a past event.',
-    a_h:'Every great experience starts with a spark',a_p:'It began with a simple question: what if we brought the thrill of sport, the joy of BBQ and the spirit of gatherings into one place? Here visitors don’t just watch. They join the challenges, discover new flavours and make their own moments.',
-    s1t:'The Spark',s1p:'How the idea began: live fire and Riyadh’s winter atmosphere.',s2t:'The Energy',s2p:'Sport, challenges, food and entertainment meet in a single experience.',s3t:'The Connection',s3p:'Families, friends, athletes and brands come together.',
-    v_t:'Our Vision',v_p:'To become the leading Saudi destination combining sport, BBQ and entertainment, and an annual platform that grows from Riyadh to the Kingdom and the world.',
-    m_t:'Our Mission',m_p:'To deliver a complete entertainment and sports experience with live BBQ, challenges and family activities, opening real partnership opportunities for brands.',
-    c_h:'Contact the partnerships team',f_name:'Full Name',f_co:'Company Name',f_job:'Job Title',f_mail:'Email Address',f_tel:'Phone Number',f_type:'Inquiry Type',f_msg:'Message',f_send:'Send message',
-    t_sponsorship:'Sponsorship',t_strategic:'Strategic Partnership',t_exhibitor:'Exhibitor Participation',t_sports:'Sports Participation',t_media:'Media & Press',t_general:'General Inquiry',
-    p1:'Request Sponsorship Proposal',p2:'Become an Exhibitor',c_note:'Sponsorship details are shared by partnership type after contacting the team.',ft_d:'BBQ, sport and community · Riyadh 2027',ft_p:'Privacy Policy'};
-  const MSG = { ar: { wait: 'جارٍ الإرسال…', ok: 'وصلت رسالتك. سيتواصل معك فريق الشراكات قريباً.', err: 'تعذّر الإرسال. حاول مرة أخرى أو راسلنا على Ksa@alliance.sa' },
-                en: { wait: 'Sending…', ok: 'Message received. The partnerships team will contact you soon.', err: 'Could not send. Please try again or email Ksa@alliance.sa' } };
-  let lang = 'ar';
-  const langBtn = document.querySelector('[data-lang]');
-  const setLang = (l) => {
-    lang = l;
-    document.querySelectorAll('[data-i]').forEach((el) => {
-      if (el.dataset.ar === undefined) el.dataset.ar = el.textContent;
-      el.textContent = l === 'en' ? (EN[el.dataset.i] || el.dataset.ar) : el.dataset.ar;
-    });
-    document.querySelectorAll('[data-xdir]').forEach((el) => el.setAttribute('dir', l === 'en' ? 'ltr' : 'rtl'));
-    de.lang = l;
-    if (langBtn) langBtn.textContent = l === 'en' ? 'عربي' : 'EN';
-    try { localStorage.setItem('bbq-lang', l); } catch (e) {}
-  };
-  langBtn && langBtn.addEventListener('click', () => setLang(lang === 'en' ? 'ar' : 'en'));
-  try { if (localStorage.getItem('bbq-lang') === 'en') setLang('en'); } catch (e) {}
-
-  // Contact form → real service. Paste your endpoint (Formspree, Google Apps Script, or your own API).
-  const FORM_ENDPOINT = '';
-  const form = document.querySelector('.x-form');
-  if (form) {
-    const st = form.querySelector('[data-status]');
-    const say = (k, ok) => { st.textContent = MSG[lang][k]; st.toggleAttribute('data-ok', !!ok); };
-    document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
-      form.elements.type.value = b.dataset.pick; form.elements.name.focus();
-    }));
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!form.reportValidity()) return;
-      const data = Object.fromEntries(new FormData(form));
-      if (data._gotcha) return;
-      if (!FORM_ENDPOINT) {
-        const body = Object.entries(data).filter(([k]) => k !== '_gotcha').map(([k, v]) => k + ': ' + v).join('\n');
-        location.href = 'mailto:Ksa@alliance.sa?subject=' + encodeURIComponent('SPORT BARBECUE — ' + data.type) + '&body=' + encodeURIComponent(body);
-        return;
-      }
-      say('wait');
-      try {
-        const r = await fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) });
-        if (!r.ok) throw new Error(r.status);
-        form.reset(); say('ok', true);
-      } catch (err) { say('err'); }
-    });
-  }
 
   // PWA: register the service worker; when a new version takes over, reload once
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
