@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البوابات | SPORT BARBECUE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#030304">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=JetBrains+Mono:wght@300;400;600&family=Space+Grotesk:wght@300;500;700&family=IBM+Plex+Sans+Arabic:wght@300;500;700">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../parts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script src="../content.js"></script>
+<script src="../logo3d.js"></script>
+<script src="../kit.js"></script>
+<script src="../slides.js"></script>
+<script src="../sb3d.js"></script>
+<script>
+SBM.start({
+  render: (s) => SBS.render(s),
+  chrome: () => `<div class="hud-top"><img src="${SBM.A('logo-word-light.png')}" alt="SPORT BARBECUE"><span class="tm">SEG <b data-cnt></b>/27</span><span class="tm lbl" data-lbl></span><span class="sp"></span><span class="tm geo">24.7136°N 46.6753°E · RIYADH 2027</span><span class="tools">${SBS.nav(6)}<button data-act="lang">${SBM.L('EN', 'ع')}</button><button data-act="fs">⛶</button></span></div>
+    <div class="ruler">${SBS.dots()}</div><div class="hud-nav"><button data-act="prev" aria-label="prev">[ ◂ ]</button><button data-act="next" aria-label="next">[ ▸ ]</button></div><i class="cor a"></i><i class="cor b"></i><i class="cor c"></i><i class="cor d"></i>`
+});
+</script>
+<script type="module">
+// Flight through a corridor of burning gates, one gate per slide. Speed lines stretch in the jump, the flame logo waits at each chapter.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+if (!SB3D.hasGL()) SBM.ready(); else build();
+
+function build() {
+  const canvas = document.getElementById('gl');
+  const small = innerWidth < 900;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030304); scene.fog = new THREE.FogExp2(0x040304, 0.0105);
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 600);
+  const R = Math.random, STEP = 60, N = SBM.DECK.slides.length, END = -(N + 3) * STEP;
+  const uni = { uT: { value: 0 }, uV: { value: 0 } };
+  const zOf = (i) => -i * STEP;
+
+  /* ---------- floor: a lit grid that runs to the horizon ---------- */
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(300, -END + 260), new THREE.ShaderMaterial({ uniforms: uni,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float uT; varying vec3 vW;
+      float l(float v,float s,float w){ float f=abs(fract(v/s+.5)-.5)*s; float aa=fwidth(v)*1.2; return 1.-smoothstep(w,w+aa,f); }
+      void main(){ vec3 c=vec3(.006,.006,.008);
+        float g=max(l(vW.x,6.,.03),l(vW.z,6.,.03)); float big=max(l(vW.x,24.,.07),l(vW.z,${STEP}.,.14));
+        float lane=1.-smoothstep(.0,.16,abs(abs(vW.x)-9.)); float pulse=smoothstep(.97,1.,sin(vW.z*.05+uT*2.5))*smoothstep(26.,0.,abs(vW.x));
+        c+=vec3(.5,.2,.05)*g*.26+vec3(1.,.42,.1)*big*.42+vec3(3.,1.1,.2)*lane*.5+vec3(2.2,.8,.14)*pulse*.4;
+        float d=length(cameraPosition-vW); c=mix(c,vec3(.016,.012,.012),1.-exp(-d*d*.00011));
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, -11, END / 2 + 100); scene.add(floor);
+
+  /* ---------- gates ---------- */
+  const gateMat = new THREE.ShaderMaterial({ uniforms: uni,
+    vertexShader: `attribute float aI; varying vec3 vP; varying float vI; varying vec3 vW; void main(){ vP=position; vI=aI; vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${SB3D.noise} uniform float uT; varying vec3 vP; varying float vI; varying vec3 vW;
+      void main(){ float a=atan(vP.y,vP.x);
+        float run=smoothstep(.55,1.,sin(a*3.-uT*1.6+vI*1.7));
+        float n=snoise(vec3(a*2.2,vI*3.,uT*.6));
+        vec3 c=mix(vec3(1.5,.32,.04),vec3(4.2,1.9,.5),clamp(run+n*.35,0.,1.));
+        float d=length(cameraPosition-vW); c*=.55+.9*exp(-d*.012); c=mix(c,vec3(.02,.012,.01),1.-exp(-d*d*.00006));
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+  const ringG = new THREE.TorusGeometry(15.5, 0.17, 10, 8); ringG.rotateZ(Math.PI / 8);
+  const ids = new Float32Array(N + 5).map((_, i) => i); ringG.setAttribute('aI', new THREE.InstancedBufferAttribute(ids, 1));
+  const gates = new THREE.InstancedMesh(ringG, gateMat, N + 5); gates.frustumCulled = false;
+  const outerG = new THREE.TorusGeometry(17, 0.5, 4, 8); outerG.rotateZ(Math.PI / 8); outerG.rotateX(0);
+  const outer = new THREE.InstancedMesh(outerG, new THREE.MeshStandardMaterial({ color: 0x14100d, metalness: 0.9, roughness: 0.42 }), N + 5); outer.frustumCulled = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < N + 5; i++) { dummy.position.set(0, 3.5, zOf(i) - 26); dummy.rotation.z = (i % 2 ? 1 : -1) * 0.0; dummy.updateMatrix(); gates.setMatrixAt(i, dummy.matrix); outer.setMatrixAt(i, dummy.matrix); }
+  scene.add(gates, outer);
+
+  /* ---------- pylons with light strips ---------- */
+  const PY = (N + 5) * 2 * 2;
+  const pyl = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 30, 2.2), new THREE.MeshStandardMaterial({ color: 0x0c0a09, metalness: 0.8, roughness: 0.5 }), PY);
+  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 26, 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.2, 0.26) }), PY); pyl.frustumCulled = strip.frustumCulled = false;
+  { let k = 0; for (let i = 0; i < N + 5; i++) for (let j = 0; j < 2; j++) for (const s of [-1, 1]) { const h = 0.7 + ((i * 7 + j * 3) % 5) * 0.14; const x = s * (26 + ((i + j) % 3) * 3.4), z = zOf(i) - j * (STEP / 2) - 10; dummy.position.set(x, -11 + 15 * h, z); dummy.scale.set(1, h, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); pyl.setMatrixAt(k, dummy.matrix); dummy.position.x = x - s * 1.15; dummy.updateMatrix(); strip.setMatrixAt(k, dummy.matrix); k++; } dummy.scale.set(1, 1, 1); }
+  scene.add(pyl, strip);
+  scene.add(new THREE.HemisphereLight(0xffb070, 0x0a0705, 0.5));
+
+  /* ---------- speed lines + embers ---------- */
+  const LN = small ? 700 : 2000, lp = new Float32Array(LN * 6), la = new Float32Array(LN * 2);
+  for (let i = 0; i < LN; i++) { const a = R() * 6.283, r = 7 + R() * 46, x = Math.cos(a) * r, y = 3 + Math.sin(a) * r * 0.65, z = R() * 300 - 150; lp.set([x, y, z, x, y, z], i * 6); la[i * 2] = 0; la[i * 2 + 1] = 1; }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('aE', new THREE.BufferAttribute(la, 1));
+  const lines = new THREE.LineSegments(lg, new THREE.ShaderMaterial({ uniforms: { ...uni, uZ: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aE; uniform float uV,uT,uZ; varying float vA; void main(){ vec3 p=position; p.z=mod(p.z-uZ+150.+uT*2.,300.)-150.+uZ; p.z-=aE*(.35+uV*44.); vec4 mv=modelViewMatrix*vec4(p,1.); vA=(.1+min(uV*1.5,1.))*smoothstep(150.,70.,abs(p.z-uZ)); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float vA; void main(){ gl_FragColor=vec4(vec3(2.8,1.15,.26)*vA,vA); }` }));
+  lines.frustumCulled = false; scene.add(lines);
+
+  /* ---------- the flame logo stands at each chapter ---------- */
+  const logoG = SB3D.logoGeometry(THREE, 0.14, 0.018), logoMat = new THREE.MeshStandardMaterial({ map: SB3D.logoMap(THREE), emissiveMap: SB3D.logoMap(THREE, true), emissive: 0xffffff, emissiveIntensity: 1.35, metalness: 0.78, roughness: 0.3 });
+  const CH = [0, 13, 25].map((i) => { const m = new THREE.Mesh(logoG, logoMat); m.scale.setScalar(9.5); m.position.set(0, 3.4, zOf(i) - 26); scene.add(m); return m; });
+  const glowL = new THREE.PointLight(0xff7420, 200, 70, 1.5); scene.add(glowL);
+  const pm = new THREE.PMREMGenerator(renderer);
+  logoMat.envMap = pm.fromScene(new RoomEnvironment(renderer), 0.05).texture;
+  logoMat.envMapIntensity = 1.6;
+
+  /* ---------- post ---------- */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass(SB3D.safeShader));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), small ? 0.5 : 0.72, 0.6, 0.8);
+  composer.addPass(bloom); composer.addPass(new OutputPass());
+  const tune = SB3D.sharp(renderer, composer, small ? 1.4 : 1.6);
+
+  /* ---------- flight ---------- */
+  const rig = SB3D.rig(THREE, camera, { ease: 0.03, sway: [3, 1.8] });
+  const shot = (i, snap) => {
+    const z = zOf(i), side = i % 2 ? 1 : -1, c = SBM.DECK.slides[i].kind === 'cover' || SBM.DECK.slides[i].kind === 'next';
+    rig.to({ p: [c ? 0 : side * 2.2, c ? 3.4 : 2.1 + (i % 3) * 0.7, z], t: [c ? 0 : -side * 1.5, 3.5, z - 40], fov: SBM.portrait ? 74 : c ? 52 : 58 }, snap);
+  };
+  shot(SBM.index, true);
+  SBM.on('go', (i) => shot(i));
+  const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  size(); addEventListener('resize', size); SBM.on('fit', size);
+
+  let last = performance.now(), pz = camera.position.z, vel = 0;
+  const lu = lines.material.uniforms;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.2, (now - last) / 1000); last = now; tune(dt);
+    const t = now / 1000; uni.uT.value = t;
+    rig.update(dt);
+    const v = Math.abs(camera.position.z - pz) / Math.max(dt, 0.001) / 60; pz = camera.position.z;
+    vel += (Math.min(v, 2.4) - vel) * 0.14;
+    uni.uV.value = vel; lu.uZ.value = camera.position.z - 40;
+    camera.rotation.z = Math.sin(t * 0.2) * 0.012 + vel * 0.012;
+    CH.forEach((m) => { m.rotation.y = Math.sin(t * 0.55) * 0.55 + SBM.look.x * 0.2; });
+    glowL.position.set(0, 3, camera.position.z - 30);
+    composer.render();
+  };
+  requestAnimationFrame(loop);
+  SBM.ready();
+}
+</script>
+</body>
+</html>

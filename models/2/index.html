@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجمر | SPORT BARBECUE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050302">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Cairo:wght@400;600;800;900&family=Bebas+Neue&family=Inter+Tight:wght@400;600;800">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script src="../content.js"></script>
+<script src="../logo3d.js"></script>
+<script src="../kit.js"></script>
+<script src="../slides.js"></script>
+<script src="../sb3d.js"></script>
+<script>
+SBM.start({
+  render: (s) => SBS.render(s),
+  chrome: () => `<div class="top"><img src="${SBM.A('logo-word-light.png')}" alt="SPORT BARBECUE"><span class="sp"></span>${SBS.nav(2)}<button data-act="lang">${SBM.L('EN', 'ع')}</button><button data-act="fs">⛶</button></div>
+    <div class="prog"><i></i></div><div class="foot"><button data-act="prev" aria-label="prev">‹</button><span class="cnt"><b data-cnt></b>/27</span><button data-act="next" aria-label="next">›</button></div>`
+});
+</script>
+<script type="module">
+// A real charcoal grill: glowing coals, a steel grate, smoke, sparks — and the logo forged in metal above the fire.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+if (!SB3D.hasGL()) SBM.ready(); else build();
+
+function build() {
+  const canvas = document.getElementById('gl');
+  const small = innerWidth < 900;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040201);
+  scene.fog = new THREE.FogExp2(0x070302, 0.052);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.05).texture;
+  scene.environmentIntensity = 0.12;
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
+  const R = Math.random;
+  const BW = 22, BD = 11; // bed size
+
+  /* ---------- coals ---------- */
+  const COUNT = small ? 520 : 1300;
+  const rock = new THREE.IcosahedronGeometry(1, 2);
+  { const p = rock.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + 0.22 * Math.sin(v.x * 3.1 + v.y * 2.3) * Math.cos(v.z * 2.7 + v.x) + 0.1 * Math.sin(v.y * 7 + v.z * 5); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z); } rock.computeVertexNormals(); }
+  const uni = { uT: { value: 0 }, uHeat: { value: 1 } };
+  const coalMat = new THREE.ShaderMaterial({
+    uniforms: uni,
+    vertexShader: `attribute float aSeed; varying vec3 vN; varying vec3 vP; varying vec3 vW; varying float vS;
+      void main(){ vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vW=w.xyz; vP=position*1.7+aSeed*31.; vS=aSeed;
+        vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
+        gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `${SB3D.noise}
+      uniform float uT,uHeat; varying vec3 vN; varying vec3 vP; varying vec3 vW; varying float vS;
+      void main(){
+        float f = fbm(vP*1.15 + vec3(0.,-uT*.05,uT*.07));
+        float crack = smoothstep(.0,.13,abs(snoise(vP*1.05+uT*.02)));          // ash plates with thin glowing seams
+        float pulse = .62+.38*sin(uT*.7+vS*40.+vW.x*.5);
+        float core = smoothstep(.6,-.3,vN.y*.35+f*.9)*pulse*uHeat;
+        float fieldHeat = smoothstep(12.,3.,length(vW.xz*vec2(.75,1.5)))*(.45+.75*smoothstep(-.35,.5,snoise(vW*.24+uT*.04)));
+        vec3 ash = mix(vec3(.012,.01,.01),vec3(.085,.074,.068),smoothstep(-.1,.6,f))*(.3+.7*max(vN.y,0.));
+        vec3 hot = mix(vec3(.75,.08,.0),vec3(1.9,.62,.09),smoothstep(.25,.95,core));
+        hot = mix(hot,vec3(3.4,1.7,.6),smoothstep(.8,1.05,core));
+        float glow = (1.-crack)*1.+smoothstep(.55,1.,core)*.55;
+        vec3 c = mix(ash,hot,clamp(glow,0.,1.)*(.3+.7*fieldHeat));
+        float d = length(cameraPosition-vW); c = mix(c,vec3(.027,.012,.008),1.-exp(-d*d*.0024));
+        gl_FragColor = vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const seeds = new Float32Array(COUNT);
+  const coals = new THREE.InstancedMesh(rock, coalMat, COUNT);
+  { const o = new THREE.Object3D(); for (let i = 0; i < COUNT; i++) { const x = (R() - 0.5) * BW, z = (R() - 0.5) * BD, layer = R(); const s = 0.26 + R() * 0.42; o.position.set(x, -2.0 + layer * 0.75, z); o.rotation.set(R() * 6, R() * 6, R() * 6); o.scale.set(s * (0.8 + R() * 0.5), s * (0.65 + R() * 0.3), s * (0.8 + R() * 0.5)); o.updateMatrix(); coals.setMatrixAt(i, o.matrix); seeds[i] = R(); } }
+  rock.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+  scene.add(coals);
+
+  /* ---------- grill body + grate ---------- */
+  const steel = new THREE.MeshStandardMaterial({ color: 0x24201d, metalness: 1, roughness: 0.42 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, metalness: 0.85, roughness: 0.68 });
+  const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.075, BD + 1.4, 12), steel, 40);
+  { const o = new THREE.Object3D(); for (let i = 0; i < 40; i++) { o.position.set((i - 19.5) * 0.58, 0, 0); o.rotation.set(Math.PI / 2, 0, 0); o.updateMatrix(); bars.setMatrixAt(i, o.matrix); } }
+  scene.add(bars);
+  for (const z of [-BD / 2 - 0.3, BD / 2 + 0.3, 0]) { const b = new THREE.Mesh(new THREE.BoxGeometry(BW + 1.6, 0.13, 0.13), steel); b.position.set(0, -0.09, z); scene.add(b); }
+  const wall = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), iron); m.position.set(x, y, z); scene.add(m); return m; };
+  wall(BW + 2.4, 3.4, 0.5, 0, -1.8, BD / 2 + 0.9); wall(BW + 2.4, 3.4, 0.5, 0, -1.8, -BD / 2 - 0.9); wall(0.5, 3.4, BD + 2.3, BW / 2 + 1, -1.8, 0); wall(0.5, 3.4, BD + 2.3, -BW / 2 - 1, -1.8, 0);
+  // grilling surface: hot lights rise from the coal bed and rim the steel
+  const lights = [];
+  for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xff5a14, 34, 13, 1.7); l.position.set((i - 2.5) * 3.9, -1.0, (i % 2 ? 1 : -1) * 2); scene.add(l); lights.push(l); }
+  const top = new THREE.DirectionalLight(0xffc48a, 0.32); top.position.set(-4, 10, 7); scene.add(top);
+
+  /* ---------- the logo in forged steel ---------- */
+  const logoG = SB3D.logoGeometry(THREE, 0.13, 0.016);
+  const logoMat = new THREE.MeshStandardMaterial({ map: SB3D.logoMap(THREE), emissiveMap: SB3D.logoMap(THREE, true), emissive: 0xffffff, emissiveIntensity: 1.25, metalness: 0.55, roughness: 0.38, envMapIntensity: 3 });
+  const logo = new THREE.Mesh(logoG, logoMat);
+  logo.scale.setScalar(3.5);
+  const logoGroup = new THREE.Group(); logoGroup.add(logo); logoGroup.position.set(0, 2.9, -0.4); scene.add(logoGroup);
+
+  /* ---------- sparks ---------- */
+  const SP = small ? 500 : 1300;
+  const spGeo = new THREE.BufferGeometry();
+  const sp = new Float32Array(SP * 3), spR = new Float32Array(SP * 3);
+  for (let i = 0; i < SP; i++) { sp[i * 3] = (R() - 0.5) * BW; sp[i * 3 + 1] = 0; sp[i * 3 + 2] = (R() - 0.5) * BD; spR[i * 3] = R(); spR[i * 3 + 1] = R(); spR[i * 3 + 2] = R(); }
+  spGeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  spGeo.setAttribute('aR', new THREE.BufferAttribute(spR, 3));
+  const spMat = new THREE.ShaderMaterial({
+    uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aR; uniform float uT; varying float vA;
+      void main(){ float life = fract(uT*(.05+aR.x*.11)+aR.y); vec3 p = position;
+        p.y += -1.2+life*life*13.;
+        p.x += sin(uT*(.6+aR.z)+aR.y*20.)*.9*life+life*sin(aR.x*20.)*1.6; p.z += cos(uT*(.5+aR.x)+aR.z*20.)*.7*life;
+        vec4 mv = modelViewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv;
+        gl_PointSize = (9.+aR.z*26.)*(1.-life*.8)/-mv.z*7.; vA = smoothstep(0.,.07,life)*smoothstep(1.,.3,life)*(.6+.4*sin(uT*14.+aR.y*90.)); }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; float a=pow(1.-d*2.,2.2); gl_FragColor=vec4(vec3(3.4,1.35,.34)*a*vA,a*vA); }`
+  });
+  const sparks = new THREE.Points(spGeo, spMat); sparks.frustumCulled = false; scene.add(sparks);
+
+  /* ---------- smoke ---------- */
+  const smokeTex = (() => {
+    const s = 256, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+    x.clearRect(0, 0, s, s);
+    for (let i = 0; i < 46; i++) { const r = 22 + R() * 54, a = R() * 6.28, d = R() * 62, cx = s / 2 + Math.cos(a) * d, cy = s / 2 + Math.sin(a) * d, g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,.11)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); }
+    return new THREE.CanvasTexture(c);
+  })();
+  const smoke = [];
+  for (let i = 0; i < (small ? 14 : 34); i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0x8a6f5d, transparent: true, opacity: 0, depthWrite: false }));
+    m.userData = { x: (R() - 0.5) * BW * 0.9, z: (R() - 0.5) * BD * 0.8, sp: 0.04 + R() * 0.05, o: R(), s: 3.5 + R() * 5, r: R() * 6 };
+    scene.add(m); smoke.push(m);
+  }
+
+  /* ---------- post ---------- */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass(SB3D.safeShader));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), small ? 0.55 : 0.8, 0.7, 0.72);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const tune = SB3D.sharp(renderer, composer, small ? 1.4 : 1.6);
+
+  /* ---------- camera shots, one per slide ---------- */
+  const rig = SB3D.rig(THREE, camera, { ease: 0.028, sway: [0.5, 0.25] });
+  const S = {
+    hero: { p: [0, 1.5, 15.5], t: [0, 0.9, 0], fov: 34 }, low: { p: [-13, 0.9, 7.5], t: [2, -0.1, -1], fov: 30 }, along: { p: [-0.6, 1.2, 12], t: [0.3, -0.2, -5], fov: 26 },
+    top: { p: [0.1, 15.5, 2.2], t: [0, -1, 0], fov: 34 }, right: { p: [12, 2.2, 7], t: [-3, -0.2, -0.4], fov: 32 }, close: { p: [3.2, 0.75, 4.3], t: [5.8, -0.6, -1], fov: 24 },
+    wide: { p: [-4, 6.6, 15], t: [1, -0.2, -1], fov: 30 }, deep: { p: [8, 0.45, 8.6], t: [-5, 0.2, -3], fov: 24 }
+  };
+  const SHOT = { cover: 'hero', numbers: 'wide', trio: 'along', story: 'close', vm: 'top', why: 'low', exps: 'right', journey: 'along', zones: 'top', program: 'deep', audience: 'wide', world: 'low', facts: 'top', partners: 'right', gains: 'close', protein: 'deep', sports: 'low', value: 'along', path: 'top', packages: 'wide', targets: 'right', roi: 'close', cycle: 'deep', next: 'hero', contact: 'wide' };
+  const logoVisible = (k) => k === 'cover' || k === 'next' || k === 'contact';
+  let logoGoal = 1;
+  const shot = (i, snap) => {
+    const s = SBM.DECK.slides[i];
+    let k = S[SHOT[s.kind]];
+    if (s.kind === 'value' && i % 2) k = S.low;
+    if (SBM.portrait) k = { ...k, p: [k.p[0] * 0.8, k.p[1] + 3, k.p[2] * 1.45], t: [k.t[0], k.t[1] - 1.8, k.t[2]], fov: 44 };
+    rig.to(k, snap);
+    logoGoal = logoVisible(s.kind) ? 1 : 0;
+  };
+  shot(SBM.index, true);
+  SBM.on('go', (i) => shot(i));
+  const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  size(); addEventListener('resize', size); SBM.on('fit', () => shot(SBM.index));
+
+  let last = performance.now(), lv = logoGoal;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.2, (now - last) / 1000); last = now;
+    tune(dt);
+    const t = now / 1000;
+    uni.uT.value = t;
+    rig.update(dt);
+    lights.forEach((l, i) => { l.intensity = 30 + Math.sin(t * 2.3 + i * 2) * 7 + Math.sin(t * 6.1 + i) * 3; });
+    smoke.forEach((m) => { const u = m.userData, life = (t * u.sp + u.o) % 1; m.position.set(u.x + Math.sin(t * 0.2 + u.r) * 1.2 * life, 0.2 + life * 11, u.z + Math.cos(t * 0.17 + u.r) * life); const s = u.s * (0.6 + life * 1.9); m.scale.set(s, s, 1); m.material.opacity = Math.sin(life * Math.PI) * 0.22; m.material.rotation = u.r + life; });
+    lv += (logoGoal - lv) * Math.min(1, dt * 2.2);
+    logoGroup.position.y = -2.6 + 5.9 * lv + Math.sin(t * 0.9) * 0.08;
+    logoGroup.rotation.y = Math.sin(t * 0.45) * 0.3 + SBM.look.x * 0.22;
+    logoGroup.rotation.x = Math.sin(t * 0.33) * 0.05;
+    logoMat.emissiveIntensity = 1.05 + Math.sin(t * 1.8) * 0.22;
+    logoGroup.visible = lv > 0.02;
+    composer.render();
+  };
+  requestAnimationFrame(loop);
+  SBM.ready();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نماذج العرض 3D | SPORT BARBECUE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0e0b09">
+  <link rel="icon" type="image/png" href="../assets/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap">
+  <style>
+    :root { --deep: #0b0705; --cream: #f8f2e8; --ink: #1c120b; --muted: #6b5c4f; --line: #e7dccb; --ac: #d9540a; --ac2: #ffb066; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font: 400 16px/1.75 Cairo, system-ui, sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    .wrap { width: min(1240px, 100% - 32px); margin-inline: auto; }
+    header { background: radial-gradient(90% 120% at 80% 0%, #4a1c06 0%, var(--deep) 62%); color: #fff; padding: 36px 0 150px; position: relative; overflow: hidden; }
+    header::after { content: ""; position: absolute; left: -90px; bottom: -130px; width: 440px; height: 520px; background: url(../assets/logo-flame-mark.png) center / contain no-repeat; opacity: .05; }
+    header img { width: 170px; height: auto; }
+    h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.25; margin: 40px 0 14px; font-weight: 900; }
+    h1 span { color: var(--ac2); }
+    header p { color: rgba(255, 255, 255, .8); max-width: 70ch; margin: 0; font-size: 1.08rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .legend span { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); font-size: 14px; }
+    main { margin-top: -96px; position: relative; padding-bottom: 80px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 50px -36px rgba(80, 30, 0, .55); transition: transform .4s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 34px 60px -30px rgba(80, 30, 0, .6); }
+    .shot { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+    .shot img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+    .card:hover .shot img { transform: scale(1.05); }
+    .badge { position: absolute; top: 12px; inset-inline-start: 12px; padding: 3px 14px; border-radius: 999px; background: var(--ac); color: #fff; font-weight: 700; font-size: 13px; }
+    .body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+    h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; }
+    h2 small { display: block; color: var(--ac); font-size: 12px; letter-spacing: .18em; font-weight: 700; direction: ltr; text-align: start; }
+    .body p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+    ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 0 14px; }
+    li { padding: 1px 11px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; }
+    li.wow { background: #fff0e4; border-color: #f4c9a4; color: #a13c06; font-weight: 700; }
+    .open { margin-top: auto; color: var(--ac); font-weight: 700; }
+    .main-card { margin-top: 22px; flex-direction: row; }
+    .main-card .shot { flex: 1.1; aspect-ratio: auto; min-height: 240px; }
+    .main-card .body { flex: 1; }
+    @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } .main-card { flex-direction: column; } .main-card .shot { aspect-ratio: 16 / 10; flex: none; min-height: 0; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img src="../assets/logo-full-light.png" alt="SPORT BARBECUE — Riyadh 2027">
+      <h1>ستة عوالم <span>ثلاثية الأبعاد</span> لعرضك التقديمي</h1>
+      <p>كل نموذج عالم 3D حقيقي يتحرك طوال العرض: كاميرا تتنقل مع كل شريحة، ومشهد يتغيّر حسب المحتوى، ولوجو ثلاثي الأبعاد صُنع من ملف الشعار نفسه. نفس الشرايح الـ27 ونفس المعلومات، بفكرة وتصميم وخطوط وألوان مختلفة تمامًا.</p>
+      <div class="legend"><span>6 نماذج 3D</span><span>27 شريحة</span><span>الأسهم وجهاز التحكم وملء الشاشة (F)</span><span>عربي وإنجليزي</span><span>كمبيوتر وجوال</span></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="grid">
+      <a class="card" href="1/index.html">
+        <span class="shot"><img src="img/m1.jpg" alt="معاينة نموذج الشرارة" loading="lazy"><span class="badge">نموذج 1</span></span>
+        <div class="body">
+          <h2><small>THE SPARK</small>الشرارة</h2>
+          <p>أكثر من 100 ألف جمرة مضيئة تتجمع في شكل اللوجو، ثم تتحول مع كل شريحة: رقم 30,000، كرة أرضية، قمع قياس العائد، شواية… وتبتعد عن الماوس. تصميم أسود هادئ بعمود نص واحد.</p>
+          <ul><li class="wow">جزيئات تتحول لأشكال</li><li>تتفاعل مع الماوس</li><li>فخم وبسيط</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+      <a class="card" href="2/index.html">
+        <span class="shot"><img src="img/m2.jpg" alt="معاينة نموذج الجمر" loading="lazy"><span class="badge">نموذج 2</span></span>
+        <div class="body">
+          <h2><small>THE COALS</small>الجمر</h2>
+          <p>شواية حقيقية ثلاثية الأبعاد: فحم متوهج يتنفس، شبكة حديد، شرار ودخان يتصاعد، واللوجو مصهور فوق النار. الكاميرا تأخذ لقطة سينمائية مختلفة لكل شريحة، والمحتوى على زجاج مدخّن.</p>
+          <ul><li class="wow">فحم ونار واقعي</li><li>لوجو معدني 3D</li><li>لقطات سينمائية</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+      <a class="card" href="3/index.html">
+        <span class="shot"><img src="img/m3.jpg" alt="معاينة نموذج الاستاد" loading="lazy"><span class="badge">نموذج 3</span></span>
+        <div class="body">
+          <h2><small>THE STADIUM</small>الاستاد</h2>
+          <p>استاد ليلي كامل: جمهور يضيء بهواتفه، كشافات تتحرك، عدّاؤون على المضمار، واللوجو على أرض الملعب. الشاشة المعلّقة في الوسط تعرض رقم وعنوان كل شريحة بينما الكاميرا تطير كطائرة درون.</p>
+          <ul><li class="wow">شاشة حية داخل المشهد</li><li>طيران درون</li><li>طابع البث الرياضي</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+      <a class="card" href="4/index.html">
+        <span class="shot"><img src="img/m4.jpg" alt="معاينة نموذج القرية" loading="lazy"><span class="badge">نموذج 4</span></span>
+        <div class="body">
+          <h2><small>THE VILLAGE</small>القرية</h2>
+          <p>الفعالية نفسها كمجسم مصغّر على جزيرة عائمة: البوابة والمسرح والشوايات وأجهزة التحدي والخيام والأجنحة وزوار يتحركون. كل شريحة تزور مكانًا، والوقت يمر من الغروب حتى ليل مضاء.</p>
+          <ul><li class="wow">مجسم الموقع كاملًا</li><li>من النهار إلى الليل</li><li>المناطق قابلة للنقر</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+      <a class="card" href="5/index.html">
+        <span class="shot"><img src="img/m5.jpg" alt="معاينة نموذج الحرير" loading="lazy"><span class="badge">نموذج 5</span></span>
+        <div class="body">
+          <h2><small>SILK &amp; FLAME</small>الحرير</h2>
+          <p>فخامة هادئة بلون عاجي: ثلاثة شرائط حرير بألوان اللوجو تلتف حول شعار لامع ثلاثي الأبعاد، وتتحرك مع كل شريحة لتفسح المجال للكلمات. خط تحريري كلاسيكي وصور في أقواس.</p>
+          <ul><li class="wow">شرائط حرير 3D</li><li>لوجو خزفي لامع</li><li>فاتح وأنيق</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+      <a class="card" href="6/index.html">
+        <span class="shot"><img src="img/m6.jpg" alt="معاينة نموذج البوابات" loading="lazy"><span class="badge">نموذج 6</span></span>
+        <div class="body">
+          <h2><small>THE GATES</small>البوابات</h2>
+          <p>طيران إلى الأمام عبر ممر من بوابات اللهب، بوابة لكل شريحة، وخطوط سرعة تتمدد مع كل قفزة. واجهة مستقبلية بخطوط دقيقة ولوحات مائلة نحو نقطة التلاشي.</p>
+          <ul><li class="wow">طيران داخل نفق</li><li>خطوط سرعة</li><li>واجهة مستقبلية</li></ul>
+          <span class="open">افتح النموذج ←</span>
+        </div>
+      </a>
+    </div>
+    <a class="card main-card" href="../index.html">
+      <span class="shot"><img src="img/main.jpg" alt="معاينة النسخة الأساسية" loading="lazy"><span class="badge">الموقع</span></span>
+      <div class="body">
+        <h2><small>WEBSITE</small>النسخة الأساسية</h2>
+        <p>الموقع الداكن الأصلي بالتمرير بين الشرايح، للمقارنة مع النماذج الستة.</p>
+        <span class="open">افتح النسخة الأساسية ←</span>
+      </div>
+    </a>
+  </main>
+</body>
+</html>

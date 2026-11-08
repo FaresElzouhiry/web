@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الشرارة | SPORT BARBECUE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060403">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Alexandria:wght@200;300;400;600&family=Sora:wght@200;300;400;600">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script src="../content.js"></script>
+<script src="../logo3d.js"></script>
+<script src="../kit.js"></script>
+<script src="../slides.js"></script>
+<script src="../sb3d.js"></script>
+<script>
+SBM.start({
+  render: (s) => SBS.render(s),
+  chrome: () => `<nav class="scale">${SBS.dots()}</nav>
+    <div class="bar"><button data-act="prev" aria-label="prev">‹</button><span class="cnt"><b data-cnt></b><i>/27</i></span><button data-act="next" aria-label="next">›</button><span class="lbl" data-lbl></span><span class="sp"></span>${SBS.nav(1)}<button data-act="lang">${SBM.L('EN', 'ع')}</button><button data-act="fs">⛶</button></div>`
+});
+</script>
+<script type="module">
+// Tens of thousands of embers that keep re-forming into the idea of each slide: the logo, the 30,000, the grill, the funnel…
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+if (!SB3D.hasGL()) SBM.ready(); else build();
+
+async function build() {
+  const canvas = document.getElementById('gl');
+  const small = innerWidth < 900;
+  const N = small ? 34000 : 110000;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060403);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  camera.position.set(0, 0, 22);
+
+  const R = Math.random, TAU = Math.PI * 2;
+  const gauss = () => (R() + R() + R()) / 3 - 0.5;
+  /* ---------- shapes: each returns N×3 positions ---------- */
+  const fill = (fn) => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) fn(a, i * 3, i); return a; };
+  const from2D = (pts, s, depth = 0.5) => fill((a, k, i) => { a[k] = pts[i * 2] * s; a[k + 1] = pts[i * 2 + 1] * s; a[k + 2] = gauss() * depth; });
+  const G = {
+    logo: () => from2D(SB3D.logoPoints(N), 12.5, 0.7),
+    n30k: () => from2D(SB3D.textPoints('30,000', N, '800 330px Arial'), 3.7, 0.4),
+    n469: () => from2D(SB3D.textPoints('46.9', N, '800 340px Arial'), 5.2, 0.4),
+    n59: () => from2D(SB3D.textPoints('59.1%', N, '800 330px Arial'), 3.7, 0.4),
+    n5: () => from2D(SB3D.textPoints('5 × 6,000', N, '800 250px Arial'), 4.2, 0.4),
+    orbs: () => fill((a, k, i) => { const c = i % 3, t = R() * TAU, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), r = 2.35; a[k] = [-4.1, 0, 4.1][c] + q * Math.cos(t) * r; a[k + 1] = [1.1, -1.6, 1.1][c] + u * r; a[k + 2] = q * Math.sin(t) * r; }),
+    flame: () => fill((a, k) => { const y = R(), w = Math.pow(1 - y, 0.75) * Math.pow(y + 0.04, 0.32) * 4.6, t = R() * TAU, r = Math.sqrt(R()) * w; const s = Math.sin(y * 6) * 0.9 * y; a[k] = Math.cos(t) * r + s; a[k + 1] = (y - 0.42) * 12; a[k + 2] = Math.sin(t) * r * 0.75; }),
+    ring: () => fill((a, k) => { const t = R() * TAU, s = R() * TAU, r = 5.2 + Math.cos(s) * 1.05; a[k] = Math.cos(t) * r; a[k + 1] = Math.sin(s) * 1.05 + Math.sin(t * 3) * 0.2; a[k + 2] = Math.sin(t) * r; }),
+    bars5: () => fill((a, k, i) => { const c = i % 5, h = [6, 9, 12, 8, 5][c]; a[k] = (c - 2) * 2.5 + gauss() * 1.3; a[k + 1] = (R() - 0.5) * h; a[k + 2] = gauss() * 1.3; }),
+    grid8: () => fill((a, k, i) => { const c = i % 8; const t = R() * TAU, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), r = 1.25; a[k] = ((c % 4) - 1.5) * 3.2 + q * Math.cos(t) * r; a[k + 1] = (c < 4 ? 2 : -2) + u * r; a[k + 2] = q * Math.sin(t) * r; }),
+    path: () => fill((a, k) => { const s = R(), t = R() * TAU, r = Math.sqrt(R()) * 0.42; a[k] = Math.sin(s * 9) * 4.3 + Math.cos(t) * r; a[k + 1] = (s - 0.5) * 12 + Math.sin(t) * r; a[k + 2] = Math.cos(s * 9) * 2.6 + r * 0.4; }),
+    isles: () => fill((a, k, i) => { const P = [[-3.6, 3], [0, 3.5], [3.6, 3], [0, 0], [-3.6, -3], [0, -3.5], [3.6, -3]][i % 7], t = R() * TAU, r = Math.sqrt(R()) * 1.45; a[k] = P[0] + Math.cos(t) * r; a[k + 1] = P[1] + Math.sin(t) * r; a[k + 2] = gauss() * 0.7; }),
+    wave: () => fill((a, k) => { const x = (R() - 0.5) * 15, z = (R() - 0.5) * 12; a[k] = x; a[k + 1] = Math.sin(x * 0.8) * Math.cos(z * 0.7) * 1.5 + Math.sin((x + z) * 0.35) * 0.9; a[k + 2] = z; }),
+    crowd: () => fill((a, k, i) => { const cols = 26, c = i % (cols * 14), x = (c % cols) - cols / 2, z = Math.floor(c / cols) - 7, h = 0.5 + ((x * 7 + z * 13) & 3) * 0.14; const y = R() * h; a[k] = x * 0.5 + gauss() * 0.14 * (1.2 - y / h); a[k + 1] = y - 2 + (z + 7) * 0.32; a[k + 2] = z * 0.62 + gauss() * 0.14; }),
+    globe: () => fill((a, k, i) => { const u = R() * 2 - 1, t = R() * TAU, q = Math.sqrt(1 - u * u), lat = Math.abs(((u + 1) * 9) % 1 - 0.5) < 0.07 || Math.abs(((t / TAU) * 18) % 1 - 0.5) < 0.05, r = 5.4 * (lat || R() < 0.1 ? 1 : 0.985); a[k] = q * Math.cos(t) * r; a[k + 1] = u * r; a[k + 2] = q * Math.sin(t) * r; }),
+    net: () => { const hubs = Array.from({ length: 10 }, (_, j) => { const t = j / 10 * TAU; return [Math.cos(t) * 5, Math.sin(t) * 4.4, Math.sin(t * 2) * 1.6]; }); return fill((a, k, i) => { const h = hubs[i % 10]; if (i % 2) { const t = R() * TAU, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), r = 0.65; a[k] = h[0] + q * Math.cos(t) * r; a[k + 1] = h[1] + u * r; a[k + 2] = h[2] + q * Math.sin(t) * r; } else { const s = R(); a[k] = h[0] * s + gauss() * 0.08; a[k + 1] = h[1] * s + gauss() * 0.08; a[k + 2] = h[2] * s; } }); },
+    funnel: () => fill((a, k) => { const y = R(), r = 0.8 + y * y * 5.4, t = R() * TAU, band = Math.floor(y * 4) / 4, f = Math.abs(y - band - 0.125) < 0.1 ? 1 : 0.97; a[k] = Math.cos(t) * r * f; a[k + 1] = (y - 0.5) * 10; a[k + 2] = Math.sin(t) * r * f; }),
+    helix: () => fill((a, k, i) => { const y = R(), t = y * 16 + (i % 2) * Math.PI, r = 2.7 + gauss() * 0.3; a[k] = Math.cos(t) * r; a[k + 1] = (y - 0.5) * 12.5; a[k + 2] = Math.sin(t) * r; }),
+    cols4: () => fill((a, k, i) => { const c = i % 4, h = [11, 8, 8, 8][c]; a[k] = (c - 1.5) * 3.4 + (R() - 0.5) * 2.1; a[k + 1] = (R()) * h - 5.5; a[k + 2] = (R() - 0.5) * 2.1; }),
+    rings3: () => fill((a, k, i) => { const c = i % 3, t = R() * TAU, r = 2.9 + gauss() * 0.22; a[k] = (c - 1) * 4 + Math.cos(t) * r; a[k + 1] = Math.sin(t) * r; a[k + 2] = gauss() * 0.5; }),
+    grill: () => fill((a, k, i) => { const c = i % 15; a[k] = (c - 7) * 0.9 + gauss() * 0.13; a[k + 1] = (R() - 0.5) * 9.5 * (1 - Math.pow(Math.abs(c - 7) / 7.6, 2) * 0.55); a[k + 2] = gauss() * 0.13; }),
+    tracks: () => fill((a, k, i) => { const s = R(), side = i % 2 ? 1 : -1, sp = (1 - s) * 3.2 + 0.15; a[k] = (s - 0.5) * 13; a[k + 1] = side * sp + gauss() * 0.28; a[k + 2] = gauss() * 0.28; })
+  };
+  const BY = { cover: 'logo', numbers: 'n30k', trio: 'orbs', story: 'flame', vm: 'ring', why: 'bars5', exps: 'grid8', journey: 'path', zones: 'isles', program: 'wave', audience: 'crowd', world: 'globe', facts: 'n5', partners: 'net', gains: 'grill', protein: 'n469', sports: 'n59', value: 'helix', path: 'tracks', packages: 'cols4', targets: 'grid8', roi: 'funnel', cycle: 'rings3', next: 'logo', contact: 'logo' };
+  const cache = {};
+  const shape = (name) => cache[name] || (cache[name] = G[name]());
+
+  /* ---------- particles ---------- */
+  const geo = new THREE.BufferGeometry();
+  const first = shape(BY[SBM.slide.kind]);
+  geo.setAttribute('position', new THREE.BufferAttribute(first.slice(), 3));
+  geo.setAttribute('aTo', new THREE.BufferAttribute(first.slice(), 3));
+  const rnd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) rnd[i] = R();
+  geo.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4));
+  const uni = { uMix: { value: 0 }, uT: { value: 0 }, uSize: { value: small ? 34 : 42 }, uMouse: { value: new THREE.Vector3(99, 99, 0) }, uPulse: { value: 0 } };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `${SB3D.noise}
+      attribute vec3 aTo; attribute vec4 aRnd; uniform float uMix,uT,uSize,uPulse; uniform vec3 uMouse; varying float vH; varying float vR;
+      void main(){
+        float m = smoothstep(aRnd.x*.45, .55+aRnd.x*.45, uMix); m = m*m*(3.-2.*m);
+        vec3 p = mix(position, aTo, m);
+        float arc = sin(m*3.14159);
+        vec3 q = p*.13 + vec3(uT*.12);
+        vec3 curl = vec3(snoise(q), snoise(q+7.3), snoise(q+13.7));
+        p += curl*(arc*5.5 + .10 + uPulse*.35);
+        p += vec3(sin(uT*.7+aRnd.y*6.28), cos(uT*.55+aRnd.z*6.28), sin(uT*.45+aRnd.w*6.28))*.03;
+        vec2 d = p.xy-uMouse.xy; float dl = length(d);
+        p.xy += d/max(dl,.001)*smoothstep(2.4,0.,dl)*1.15;
+        p.z  += smoothstep(2.4,0.,dl)*1.6;
+        vec4 mv = modelViewMatrix*vec4(p,1.);
+        gl_Position = projectionMatrix*mv;
+        float tw = .65+.35*sin(uT*2.4+aRnd.w*40.);
+        gl_PointSize = uSize*(.35+aRnd.y*aRnd.y*1.15)*tw/-mv.z;
+        vH = arc; vR = aRnd.z;
+      }`,
+    fragmentShader: `varying float vH; varying float vR;
+      void main(){
+        float d = length(gl_PointCoord-.5); if(d>.5) discard;
+        float a = smoothstep(.5,.0,d); a*=a;
+        vec3 ember = vec3(1.,.30,.03), amber = vec3(1.,.62,.16), hot = vec3(1.,.93,.78);
+        vec3 c = vR<.62 ? mix(ember,amber,vR/.62) : mix(amber,hot,(vR-.62)/.38);
+        c = mix(c, vec3(1.,.55,.12), vH*.4);
+        gl_FragColor = vec4(c, a*.86);
+      }`
+  });
+  const points = new THREE.Points(geo, mat); points.frustumCulled = false;
+  const group = new THREE.Group(); group.add(points); scene.add(group);
+
+  // far dust + a soft furnace glow behind the form
+  const dustN = small ? 500 : 1600, dp = new Float32Array(dustN * 3);
+  for (let i = 0; i < dustN; i++) { dp[i * 3] = (R() - 0.5) * 70; dp[i * 3 + 1] = (R() - 0.5) * 44; dp[i * 3 + 2] = -6 - R() * 26; }
+  const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dp, 3)), new THREE.PointsMaterial({ color: 0xffa050, size: 0.05, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(dust);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: SB3D.puff(THREE, 256, 'rgba(238,90,10,.9)', 'rgba(120,30,0,0)'), transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.scale.set(24, 24, 1); glow.position.z = -8;
+
+  /* ---------- post ---------- */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass(SB3D.safeShader));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), small ? 0.2 : 0.26, 0.28, 0.85);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const tune = SB3D.sharp(renderer, composer, small ? 1.5 : 1.75);
+
+  /* ---------- layout: the form lives on the free side of the slide ---------- */
+  let gx = 0, gy = 0, gs = 1;
+  const place = () => {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false); composer.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    bloom.resolution.set(w, h);
+    const portrait = SBM.portrait, rtl = document.documentElement.dir === 'rtl';
+    const full = SBM.slide.kind === 'cover' || SBM.slide.kind === 'next' ? 1 : 1;
+    if (portrait) { gx = 0; gy = 7.2; gs = 0.72; } else { const halfW = Math.tan(camera.fov * Math.PI / 360) * 22 * camera.aspect; gx = (rtl ? -1 : 1) * halfW * 0.54 * full; gy = 0; gs = 1; }
+  };
+  place();
+  addEventListener('resize', place);
+  SBM.on('lang', place); SBM.on('fit', place);
+
+  /* ---------- morph on slide change ---------- */
+  let mix = 1, target = 1;
+  const pos = geo.attributes.position, to = geo.attributes.aTo;
+  uni.uMix.value = 0;
+  const morph = (kind) => {
+    const next = shape(BY[kind]);
+    // start from wherever each particle is heading now, go to the new form
+    pos.array.set(to.array); pos.needsUpdate = true;
+    to.array.set(next); to.needsUpdate = true;
+    mix = 0; target = 1;
+  };
+  SBM.on('go', (i) => morph(SBM.DECK.slides[i].kind));
+  SBM.on('pick', (k, i, user) => { uni.uPulse.value = 1; });
+
+  /* ---------- loop ---------- */
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+  let last = performance.now(), rx = 0, ry = 0, cx = 0, cy = 0;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.2, (now - last) / 1000); last = now;
+    tune(dt);
+    uni.uT.value = now / 1000;
+    mix = Math.min(target, mix + dt / 1.9);
+    uni.uMix.value = mix;
+    uni.uPulse.value *= 0.96;
+    const l = SBM.look;
+    rx += (l.y * 0.16 - rx) * 0.04; ry += (l.x * 0.32 - ry) * 0.04;
+    group.rotation.x = rx + Math.sin(now * 0.00022) * 0.07;
+    group.rotation.y = ry + Math.sin(now * 0.00015) * 0.2;
+    group.position.x += (gx - group.position.x) * 0.05;
+    group.position.y += (gy - group.position.y) * 0.05;
+    group.scale.setScalar(group.scale.x + (gs - group.scale.x) * 0.05);
+    mouse.set(l.x, -l.y); ray.setFromCamera(mouse, camera);
+    if (ray.ray.intersectPlane(plane, hit)) { group.worldToLocal(hit); uni.uMouse.value.lerp(hit, 0.12); }
+    cx += (l.x * 0.5 - cx) * 0.03; cy += (l.y * 0.3 - cy) * 0.03;
+    camera.position.x = cx; camera.position.y = -cy; camera.lookAt(0, 0, 0);
+    dust.rotation.y = now * 0.00002;
+    composer.render();
+  };
+  // the opening: embers scatter, then gather into the flame
+  const scatter = fill((a, k) => { a[k] = (R() - 0.5) * 60; a[k + 1] = -18 - R() * 25; a[k + 2] = (R() - 0.5) * 30; });
+  pos.array.set(scatter); pos.needsUpdate = true;
+  mix = 0;
+  requestAnimationFrame(loop);
+  SBM.ready();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاستاد | SPORT BARBECUE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050913">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800&family=Cairo:wght@500;700;900">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../parts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script src="../content.js"></script>
+<script src="../logo3d.js"></script>
+<script src="../kit.js"></script>
+<script src="../slides.js"></script>
+<script src="../sb3d.js"></script>
+<script>
+SBM.start({
+  render: (s) => SBS.render(s),
+  chrome: () => `<div class="bug"><img src="${SBM.A('logo-word-light.png')}" alt="SPORT BARBECUE"><span class="live"><i></i>RIYADH 2027</span></div>
+    <div class="tools">${SBS.nav(3)}<button data-act="lang">${SBM.L('EN', 'ع')}</button><button data-act="fs">⛶</button></div>
+    <div class="clock"><button data-act="prev" aria-label="prev">◀</button><b data-cnt></b><i>/27</i><span data-lbl></span><button data-act="next" aria-label="next">▶</button></div>`
+});
+</script>
+<script type="module">
+// A floodlit stadium at night: crowd of phone lights, sweeping beams, runners on the track, and a centre-hung screen showing each slide.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+if (!SB3D.hasGL()) SBM.ready(); else build();
+
+function build() {
+  const canvas = document.getElementById('gl');
+  const small = innerWidth < 900;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x060b18, 0.0055);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 900);
+  const R = Math.random, TAU = Math.PI * 2;
+  const world = new THREE.Group(); scene.add(world);
+  const uni = { uT: { value: 0 } };
+
+  /* ---------- sky ---------- */
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vP; void main(){ float h=vP.y; vec3 c=mix(vec3(.018,.035,.08),vec3(.004,.007,.02),smoothstep(0.,.6,h)); c+=vec3(.18,.07,.02)*exp(-abs(h)*9.); gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }` }));
+  scene.add(sky);
+  { const n = 1500, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const t = R() * TAU, y = 0.1 + R() * 0.9, q = Math.sqrt(1 - y * y); a[i * 3] = Math.cos(t) * q * 560; a[i * 3 + 1] = y * 560; a[i * 3 + 2] = Math.sin(t) * q * 560; } scene.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)), new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.8, fog: false }))); }
+
+  /* ---------- ground: pitch, running track, painted logo ---------- */
+  const logoTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); SB3D.drawLogo(x, 256, 256, 440, '#ffffff'); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; })();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 170), new THREE.ShaderMaterial({ uniforms: { uLogo: { value: logoTex }, ...uni },
+    vertexShader: `varying vec2 vU; varying vec3 vW; void main(){ vU=position.xy; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D uLogo; uniform float uT; varying vec2 vU; varying vec3 vW;
+      float line(float d,float w){ return 1.-smoothstep(w*.5,w*.5+.06,abs(d)); }
+      float sdBox(vec2 p,vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.))+min(max(d.x,d.y),0.); }
+      float sdStadium(vec2 p,float a,float r){ p.x=abs(p.x)-a; p.x=max(p.x,0.); return length(p)-r; }
+      void main(){
+        vec2 p=vU; vec3 c=vec3(.012,.016,.024);
+        float tr=sdStadium(p,24.,23.); float inner=sdStadium(p,24.,15.5);
+        if(tr<0.){ c=vec3(.40,.085,.03); float lane=fract(inner/1.25); c=mix(c,vec3(.95,.86,.8),(1.-smoothstep(.0,.07,abs(lane-.5)))*.75*step(0.,inner)); }
+        if(inner<0.){ float st=step(.5,fract((p.x+50.)/7.)); c=mix(vec3(.022,.135,.05),vec3(.032,.19,.07),st);
+          float box=abs(sdBox(p,vec2(29.,14.)));float l=line(box,.22);l=max(l,line(p.x,.2)*step(abs(p.y),14.));l=max(l,line(length(p)-5.5,.2));
+          l=max(l,line(sdBox(p-vec2(-24.5,0.),vec2(4.5,8.)),.2)*step(abs(p.x),29.));l=max(l,line(sdBox(p-vec2(24.5,0.),vec2(4.5,8.)),.2)*step(abs(p.x),29.));
+          c=mix(c,vec3(1.3),l*.9);
+          vec2 uv=p/30.+.5; float lg=texture2D(uLogo,uv).a*step(abs(p.x),15.)*step(abs(p.y),15.); c=mix(c,vec3(1.7,.55,.09),lg*.85);
+          c*=.75+.45*smoothstep(46.,0.,length(p)); }
+        float d=length(cameraPosition-vW); c=mix(c,vec3(.024,.043,.094),1.-exp(-d*d*.00002));
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  ground.rotation.x = -Math.PI / 2; world.add(ground);
+
+  /* ---------- bowl ---------- */
+  const EX = 1.34; // stands stretched into a stadium oval
+  const prof = [[39, 0], [39, 1.6], [42, 1.6], [58, 13], [58, 15], [61, 15], [79, 30], [79, 33], [84, 33], [84, 0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshStandardMaterial({ color: 0x151a26, roughness: 0.9, metalness: 0.2, side: THREE.DoubleSide }));
+  bowl.scale.x = EX; world.add(bowl);
+  scene.add(new THREE.HemisphereLight(0x8aa6ff, 0x101018, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(20, 60, 10); scene.add(sun);
+
+  /* ---------- crowd ---------- */
+  const CN = small ? 40000 : 130000, cp = new Float32Array(CN * 3), cr = new Float32Array(CN * 2);
+  for (let i = 0; i < CN; i++) { const up = R() < 0.48; const t = R(); const r = up ? 62 + t * 16.5 : 43 + t * 14.5, y = up ? 15.6 + t * 14 : 2.2 + t * 10.6, a = R() * TAU; cp[i * 3] = Math.cos(a) * r * EX; cp[i * 3 + 1] = y + 0.45; cp[i * 3 + 2] = Math.sin(a) * r; cr[i * 2] = R(); cr[i * 2 + 1] = a; }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cg.setAttribute('aR', new THREE.BufferAttribute(cr, 2));
+  const crowd = new THREE.Points(cg, new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec2 aR; uniform float uT; varying vec3 vC;
+      void main(){ float wave=smoothstep(.72,1.,sin(aR.y*3.-uT*.8)); float flash=step(.93,fract(aR.x*53.+floor(uT*(2.+aR.x*4.)+aR.x*20.)*.137));
+        vec3 base=mix(vec3(.11,.13,.2),vec3(.58,.28,.13),step(.72,fract(aR.x*17.)));
+        vC=base*(.55+.4*fract(aR.x*91.))+vec3(1.,.5,.15)*wave*.55+vec3(2.1,1.9,1.7)*flash*step(.55,fract(aR.x*7.));
+        vec4 mv=modelViewMatrix*vec4(position+vec3(0.,wave*.6,0.),1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.3,92./-mv.z*(.7+flash*.7)); }`,
+    fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vC,1.-smoothstep(.3,.5,d));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` }));
+  crowd.frustumCulled = false; world.add(crowd);
+
+  /* ---------- roof ring with LED band + floodlights + beams ---------- */
+  const ring = (r, tube, mat, y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 128), mat); m.rotation.x = Math.PI / 2; m.scale.x = EX; m.position.y = y; world.add(m); return m; };
+  ring(82, 1.4, new THREE.MeshStandardMaterial({ color: 0x20242e, roughness: 0.5, metalness: 0.8 }), 38);
+  ring(80, 0.32, new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 1.5, 0.22) }), 36.2);
+  ring(40.2, 0.12, new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 1.2, 0.2) }), 1.75);
+  const beamMat = (col) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uC: { value: new THREE.Color(col) } },
+    vertexShader: `varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 uC; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float e=pow(abs(dot(vN,vV)),1.6); gl_FragColor=vec4(uC,pow(vY,1.8)*e*.13); }` });
+  const beams = [];
+  const headGeo = new THREE.BoxGeometry(4.6, 2.6, 0.6), headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8.4, 7) });
+  const aim = new THREE.Vector3();
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU + 0.26, x = Math.cos(a) * 80 * EX, z = Math.sin(a) * 80;
+    const head = new THREE.Mesh(headGeo, headMat); head.position.set(x, 36.6, z); head.lookAt(0, 0, 0); world.add(head);
+    const hot = i % 3 === 1;
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 9.5, 74, 22, 1, true), beamMat(hot ? 0xff8c2a : 0xbfd7ff));
+    cone.rotation.x = -Math.PI / 2; cone.position.z = 37;
+    const pivot = new THREE.Group(); pivot.position.set(x, 37, z); pivot.add(cone); world.add(pivot);
+    pivot.userData = { a, sp: 0.13 + R() * 0.2, o: R() * 6 };
+    beams.push(pivot);
+  }
+
+  /* ---------- centre-hung screen: it plays each slide ---------- */
+  const SW = 1024, SH = 512, cv = document.createElement('canvas'); cv.width = SW; cv.height = SH;
+  const sx = cv.getContext('2d'), screenTex = new THREE.CanvasTexture(cv); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 8;
+  const clean = (v) => (v || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
+  const paintScreen = () => {
+    const s = SBM.slide, T = SBM.T;
+    const stats = { numbers: s.hero && s.hero.v, facts: '30,000', protein: '46.9', sports: '59.1%', roi: '30,000' };
+    sx.fillStyle = '#05070c'; sx.fillRect(0, 0, SW, SH);
+    const g = sx.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, 'rgba(255,110,10,.34)'); g.addColorStop(0.55, 'rgba(255,110,10,0)'); sx.fillStyle = g; sx.fillRect(0, 0, SW, SH);
+    sx.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 0; y < SH; y += 6) sx.fillRect(0, y, SW, 2);
+    SB3D.drawLogo(sx, 120, 112, 150, '#ff7a14');
+    sx.direction = SBM.lang === 'en' ? 'ltr' : 'rtl'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
+    sx.fillStyle = '#ffb347'; sx.font = 'italic 800 54px "Barlow Condensed", Arial'; sx.direction = 'ltr';
+    sx.fillText(String(s.n).padStart(2, '0') + ' / 27', SW - 120, 70);
+    sx.direction = SBM.lang === 'en' ? 'ltr' : 'rtl';
+    const big = stats[s.kind];
+    if (big) { sx.fillStyle = '#fff'; sx.font = 'italic 800 230px "Barlow Condensed", Arial'; sx.direction = 'ltr'; sx.fillText(big, SW / 2, 256); sx.direction = SBM.lang === 'en' ? 'ltr' : 'rtl'; sx.fillStyle = '#ffb347'; sx.font = '700 44px Cairo, Arial'; sx.fillText(clean(T(s.title)).slice(0, 34), SW / 2, 430); }
+    else { sx.fillStyle = '#fff'; const title = clean(T(s.title)); let fs = title.length > 26 ? 70 : title.length > 16 ? 92 : 116; sx.font = `900 ${fs}px Cairo, Arial`; const w = title.split(' '); const mid = Math.ceil(w.length / 2); if (title.length > 20) { sx.fillText(w.slice(0, mid).join(' '), SW / 2, 240); sx.fillText(w.slice(mid).join(' '), SW / 2, 240 + fs * 1.2); } else sx.fillText(title, SW / 2, 280); }
+    sx.fillStyle = '#ff7a14'; sx.fillRect(0, SH - 12, SW * (s.n / 27), 12);
+    screenTex.needsUpdate = true;
+  };
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false, color: new THREE.Color(0.92, 0.92, 0.92) });
+  const cube = new THREE.Group(); cube.position.y = 25;
+  const face = new THREE.PlaneGeometry(22, 11);
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(face, screenMat); const a = i * Math.PI / 2; m.position.set(Math.sin(a) * 11.02, 0, Math.cos(a) * 11.02); m.rotation.y = a; cube.add(m); }
+  cube.add(new THREE.Mesh(new THREE.BoxGeometry(22, 11, 22), new THREE.MeshStandardMaterial({ color: 0x0b0d12, metalness: 0.8, roughness: 0.5 })));
+  const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 0.9, 0.14) }); for (const y of [5.75, -5.75]) for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(22.3, 0.22, 0.22), edge), a = i * Math.PI / 2; m.position.set(Math.sin(a) * 11.08, y, Math.cos(a) * 11.08); m.rotation.y = a; cube.add(m); }
+  world.add(cube);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4; const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 90, 4), new THREE.MeshBasicMaterial({ color: 0x28303f })); cable.position.set(Math.cos(a) * 40, 34, Math.sin(a) * 32); cable.lookAt(0, 31, 0); cable.rotateX(Math.PI / 2); world.add(cable); }
+
+  /* ---------- runners: comets around the track ---------- */
+  const RN = small ? 5 : 8, TR = 30, rp = new Float32Array(RN * TR * 3), ra = new Float32Array(RN * TR);
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); rg.setAttribute('aA', new THREE.BufferAttribute(ra, 1));
+  const runners = new THREE.Points(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aA; varying float vA; void main(){ vA=aA; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=(190.*aA+24.)/-mv.z; }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; float a=pow(1.-d*2.,2.); gl_FragColor=vec4(vec3(3.6,1.5,.32)*vA,a*vA); }` }));
+  runners.frustumCulled = false; world.add(runners);
+  const trackPos = (u, lane) => { const L = 2 * 48 + 2 * Math.PI * (16 + lane), s = ((u % 1) + 1) % 1 * L, r = 16 + lane; if (s < 48) return [-24 + s, r]; if (s < 48 + Math.PI * r) { const a = (s - 48) / r; return [24 + Math.sin(a) * r, Math.cos(a) * r]; } if (s < 96 + Math.PI * r) return [24 - (s - 48 - Math.PI * r), -r]; const a = (s - 96 - Math.PI * r) / r; return [-24 - Math.sin(a) * r, -Math.cos(a) * r]; };
+
+  /* ---------- post ---------- */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass(SB3D.safeShader));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), small ? 0.45 : 0.62, 0.55, 0.82);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const tune = SB3D.sharp(renderer, composer, small ? 1.4 : 1.6);
+
+  /* ---------- drone shots ---------- */
+  const rig = SB3D.rig(THREE, camera, { ease: 0.024, sway: [2.4, 1.2] });
+  const SHOT = {
+    air: { p: [0, 120, 96], t: [0, 2, 0], fov: 42 }, top: { p: [2, 158, 12], t: [0, 0, 0], fov: 40 },
+    stand: { p: [-58, 23, 44], t: [8, 16, -6], fov: 46 }, field: { p: [-36, 2.4, 10], t: [6, 21, -2], fov: 58 },
+    screen: { p: [24, 16, 44], t: [0, 25, 0], fov: 40 }, corner: { p: [84, 42, 58], t: [-4, 8, -2], fov: 44 },
+    track: { p: [-28, 1.9, 19.6], t: [24, 5, 17], fov: 42 }, goal: { p: [0, 6, -11], t: [-34, 12, 4], fov: 62 }, roof: { p: [60, 37, -48], t: [-14, 3, 10], fov: 50 }
+  };
+  const BY = { cover: 'air', numbers: 'screen', trio: 'field', story: 'stand', vm: 'top', why: 'corner', exps: 'track', journey: 'stand', zones: 'top', program: 'goal', audience: 'roof', world: 'air', facts: 'screen', partners: 'corner', gains: 'field', protein: 'screen', sports: 'screen', value: 'roof', path: 'track', packages: 'goal', targets: 'stand', roi: 'screen', cycle: 'corner', next: 'field', contact: 'air' };
+  const shot = (i, snap) => {
+    const s = SBM.DECK.slides[i]; let k = SHOT[BY[s.kind]];
+    if (s.kind === 'value' && i % 2) k = SHOT.goal;
+    if (SBM.portrait) k = { ...k, fov: k.fov + 18 };
+    rig.to(k, snap);
+  };
+  shot(SBM.index, true);
+  const refresh = () => paintScreen();
+  document.fonts.ready.then(refresh); refresh();
+  SBM.on('go', (i) => { shot(i); setTimeout(refresh, 250); });
+  SBM.on('lang', () => { refresh(); size(); });
+  const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h); camera.aspect = w / h;
+    // the boards sit on one side, so the stadium is framed on the other
+    if (SBM.portrait) { camera.clearViewOffset(); } else { const dir = document.documentElement.dir === 'rtl' ? -1 : 1; camera.setViewOffset(w, h, dir * w * 0.17, 0, w, h); }
+    camera.updateProjectionMatrix(); };
+  size(); addEventListener('resize', size); SBM.on('fit', () => shot(SBM.index));
+
+  let last = performance.now();
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.2, (now - last) / 1000); last = now;
+    tune(dt);
+    const t = now / 1000; uni.uT.value = t;
+    rig.update(dt);
+    world.rotation.y = Math.sin(t * 0.035) * 0.1;
+    cube.rotation.y = t * 0.09;
+    beams.forEach((b) => { const u = b.userData; aim.set(Math.sin(t * u.sp + u.o) * 26, 0, Math.cos(t * u.sp * 0.7 + u.o) * 16); world.localToWorld(aim); b.lookAt(aim); });
+    for (let i = 0; i < RN; i++) for (let j = 0; j < TR; j++) { const u = (t * (0.024 + i * 0.0016)) + i * 0.137 - j * 0.0022; const [x, z] = trackPos(u, 1.2 + (i % 6) * 1.1); const k = (i * TR + j) * 3; rp[k] = x; rp[k + 1] = 0.5; rp[k + 2] = z; ra[i * TR + j] = Math.pow(1 - j / TR, 1.6); }
+    rg.attributes.position.needsUpdate = true; rg.attributes.aA.needsUpdate = true;
+    composer.render();
+  };
+  requestAnimationFrame(loop);
+  SBM.ready();
+}
+</script>
+</body>
+</html>

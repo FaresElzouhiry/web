@@ -3,7 +3,7 @@
    │  كل ما ترفع تعديل: غيّر رقم CACHE_VERSION هنا بس، وارفع الملفات.  │
    │  الزوار هيتحدث عندهم الموقع أوتوماتيك أول ما يفتحوه.             │
    └──────────────────────────────────────────────────────────────┘ */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 
 const CACHE = `bbq-${CACHE_VERSION}`;
 const CORE = [
@@ -13,6 +13,8 @@ const CORE = [
   './script.js',
   './manifest.webmanifest',
   './assets/logo-mark.png',
+  './assets/logo-word-light.png',
+  './assets/logo-full-light.png',
   './assets/logo-flame-mark.png',
   './assets/icon-192.png',
   './assets/icon-512.png',

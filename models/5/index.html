@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحرير | SPORT BARBECUE</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe4">
+<link rel="icon" type="image/png" href="../../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?display=swap&family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../parts.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<script src="../content.js"></script>
+<script src="../logo3d.js"></script>
+<script src="../kit.js"></script>
+<script src="../slides.js"></script>
+<script src="../sb3d.js"></script>
+<script>
+SBM.start({
+  introLogo: 'logo-mark-dark.png',
+  render: (s) => SBS.render(s, { logo: 'logo-full.png' }),
+  chrome: () => `<div class="mast"><img src="${SBM.A('logo-word.png')}" alt="SPORT BARBECUE"></div>
+    <div class="tools">${SBS.nav(5)}<button data-act="lang">${SBM.L('EN', 'ع')}</button><button data-act="fs">⛶</button></div>
+    <div class="pager"><button data-act="prev" aria-label="prev">←</button><span><b data-cnt></b> — 27</span><button data-act="next" aria-label="next">→</button></div>`
+});
+</script>
+<script type="module">
+// Three ribbons of silk — flame, rust and char — sweep through a bright studio and wrap the glossy 3D flame.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+if (!SB3D.hasGL()) SBM.ready(); else build();
+
+function build() {
+  const canvas = document.getElementById('gl');
+  const small = innerWidth < 900;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(renderer), 0.03).texture;
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(0, 0, 18);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(4, 7, 9); scene.add(key);
+  const rimL = new THREE.DirectionalLight(0xffb070, 1.3); rimL.position.set(-7, -3, 4); scene.add(rimL);
+
+  /* ---------- ribbons ---------- */
+  const SEG = small ? 260 : 460, ACROSS = 10, LEN = 40;
+  const mk = (w, phase, off, material) => { const g = new THREE.PlaneGeometry(1, 1, SEG, ACROSS); const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.userData = { w, phase, off, cur: { y: 0, z: 0 } }; return m; };
+  const ribbons = [
+    mk(2.1, 0, 1, new THREE.MeshPhysicalMaterial({ color: 0xee660c, metalness: 0.92, roughness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.18, side: THREE.DoubleSide, envMapIntensity: 1.25 })),
+    mk(1.25, 2.2, -1, new THREE.MeshPhysicalMaterial({ color: 0x9c2c02, metalness: 0.7, roughness: 0.28, sheen: 1, sheenColor: new THREE.Color(0xffa060), clearcoat: 0.4, side: THREE.DoubleSide })),
+    mk(0.72, 4.1, 1.22, new THREE.MeshPhysicalMaterial({ color: 0x120a06, metalness: 0.75, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }))
+  ];
+  const group = new THREE.Group(); ribbons.forEach((r) => group.add(r)); scene.add(group);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), up = new THREE.Vector3(), side = new THREE.Vector3(), nrm = new THREE.Vector3(), mid = new THREE.Vector3();
+  const st = { amp: 1, spread: 0, sy: 0, sx: 0, rz: -0.3, rx: 0.14, ry: 0, tw: 7 }, goal = { ...st };
+  const centre = (s, t, r, out) => {
+    const u = r.userData, x = (s - 0.5) * LEN;
+    const by = (Math.sin(x * 0.17 + t * 0.32) * 2 + Math.sin(x * 0.065 - t * 0.2) * 1.2) * st.amp, bz = Math.cos(x * 0.12 + t * 0.24) * 2.3;
+    const a = x * 0.4 + t * 0.55 + u.phase, q = (0.8 + Math.sin(x * 0.11 + t * 0.4) * 0.28) * (1 + st.spread * 0.2);
+    return out.set(x, by + Math.cos(a) * q + u.off * st.spread * 4.6, bz + Math.sin(a) * q * 0.8);
+  };
+  const update = (r, t) => {
+    const u = r.userData, pos = r.geometry.attributes.position, nor = r.geometry.attributes.normal, f = u.flip || 1;
+    for (let i = 0; i <= SEG; i++) {
+      const s = i / SEG; centre(s, t, r, A); centre(Math.min(1, s + 0.002), t, r, B);
+      const tan = B.sub(A).normalize(), tw = s * st.tw + t * 0.45 + u.phase * 0.5;
+      up.set(0, Math.cos(tw), Math.sin(tw)); side.crossVectors(tan, up).normalize(); nrm.crossVectors(side, tan);
+      const tp = Math.sin(Math.min(1, s * 6) * Math.PI / 2) * Math.sin(Math.min(1, (1 - s) * 6) * Math.PI / 2);
+      for (let j = 0; j <= ACROSS; j++) { const v = (j / ACROSS - 0.5) * u.w * (0.32 + 0.68 * tp), k = j * (SEG + 1) + i; pos.setXYZ(k, A.x + nrm.x * v, A.y + nrm.y * v, A.z + nrm.z * v); nor.setXYZ(k, side.x * f, side.y * f, side.z * f); }
+      if (i === SEG >> 1) mid.copy(side);
+    }
+    pos.needsUpdate = true; nor.needsUpdate = true;
+    if (!u.flip) { r.geometry.computeVertexNormals(); const k = (ACROSS >> 1) * (SEG + 1) + (SEG >> 1); u.flip = nor.getX(k) * mid.x + nor.getY(k) * mid.y + nor.getZ(k) * mid.z < 0 ? -1 : 1; }
+  };
+
+  /* ---------- the glossy flame ---------- */
+  const logoMat = new THREE.MeshPhysicalMaterial({ map: SB3D.logoMap(THREE), metalness: 0.35, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3 });
+  const mark = new THREE.Mesh(SB3D.logoGeometry(THREE, 0.16, 0.02, 4), logoMat); mark.scale.setScalar(4.6);
+  const markG = new THREE.Group(); markG.add(mark); markG.position.set(0, 2.2, 1.5); scene.add(markG);
+
+  /* ---------- a pose for each slide: where the silk goes so the words stay clear ---------- */
+  const P = {
+    hero: { amp: 0.55, spread: 0.05, sy: -5.1, sx: 0, rz: -0.1, rx: 0.14, ry: 0, tw: 7 },
+    frame: { amp: 0.55, spread: 1, sy: 0, sx: 0, rz: -0.06, rx: 0.08, ry: 0, tw: 6 },
+    diag: { amp: 0.8, spread: 1, sy: 0, sx: 0, rz: -0.34, rx: 0.1, ry: 0.15, tw: 9 },
+    top: { amp: 0.5, spread: 0.3, sy: 5.2, sx: 0, rz: 0.05, rx: 0.1, ry: 0, tw: 8 },
+    low: { amp: 0.5, spread: 0.3, sy: -5.3, sx: 0, rz: -0.05, rx: 0.1, ry: 0, tw: 8 },
+    side: { amp: 1.1, spread: 0.12, sy: 0, sx: 7.3, rz: 1.3, rx: 0.1, ry: 0, tw: 8 }
+  };
+  const POSE = { cover: 'hero', numbers: 'frame', trio: 'top', story: 'side', vm: 'diag', why: 'side', exps: 'side', journey: 'side', zones: 'side', program: 'side', audience: 'side', world: 'side', facts: 'top', partners: 'side', gains: 'frame', protein: 'low', sports: 'low', value: 'side', path: 'top', packages: 'top', targets: 'top', roi: 'low', cycle: 'top', next: 'hero', contact: 'top' };
+  let markGoal = 1, mv = 1;
+  const pose = (i) => {
+    const s = SBM.DECK.slides[i]; let p = P[POSE[s.kind]];
+    if (SBM.portrait) p = { ...P.low, sy: 8.5, spread: 0.1, amp: 0.45 };
+    const flip = p.sx ? (document.documentElement.dir === 'rtl' ? -1 : 1) : 1;
+    Object.assign(goal, p, { sx: p.sx * flip * (SBM.portrait ? 0 : 1) });
+    markGoal = s.kind === 'cover' || s.kind === 'next' ? 1 : 0;
+  };
+  pose(SBM.index); Object.assign(st, goal); mv = markGoal;
+  SBM.on('go', pose); SBM.on('lang', () => pose(SBM.index));
+
+  const tune = SB3D.sharp(renderer, null, small ? 1.6 : 2);
+  const size = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.z = SBM.portrait ? 28 : w / h < 1.5 ? 21 : 18; camera.updateProjectionMatrix(); pose(SBM.index); };
+  size(); addEventListener('resize', size); SBM.on('fit', size);
+
+  let last = performance.now(), lx = 0, ly = 0;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.2, (now - last) / 1000); last = now; tune(dt);
+    const t = now / 1000, f = 1 - Math.pow(0.968, dt * 60);
+    for (const k in goal) st[k] += (goal[k] - st[k]) * f;
+    ribbons.forEach((r) => update(r, t));
+    const l = SBM.look; lx += (l.x - lx) * 0.05; ly += (l.y - ly) * 0.05;
+    group.position.set(st.sx, st.sy, 0);
+    group.rotation.set(st.rx + ly * 0.1, st.ry + lx * 0.14, st.rz + lx * 0.04);
+    mv += (markGoal - mv) * f;
+    markG.visible = mv > 0.02;
+    const k = mv * mv * (3 - 2 * mv);
+    markG.scale.setScalar((SBM.portrait ? 0.82 : 0.6) + 0.2 * k);
+    markG.position.set(0, (SBM.portrait ? 7.4 : 1.55) + (1 - k) * 9, 1.5);
+    mark.rotation.y = Math.sin(t * 0.5) * 0.34 + lx * 0.3;
+    mark.rotation.x = Math.sin(t * 0.37) * 0.05 + ly * 0.12;
+    renderer.render(scene, camera);
+  };
+  requestAnimationFrame(loop);
+  SBM.ready();
+}
+</script>
+</body>
+</html>
